@@ -1,0 +1,8 @@
+{
+  "name": "Sistem Administrasi Digital LPQ",
+  "description": "Sistem Administrasi Digital LPQ untuk BADKO LPQ Kecamatan Petarukan: entri data santri dan ustadz berbasis AI, pengajuan surat, penerbitan QR Code, dan verifikasi keaslian dokumen.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
