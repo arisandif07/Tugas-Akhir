@@ -5,25 +5,45 @@
     --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     --font-sans: 'Public Sans', system-ui, -apple-system, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    --surface-canvas: #f6f5f1;
+    --surface-card: #ffffff;
+    --accent-institutional: #0f442c;
+    --accent-institutional-hover: #0a311f;
+    --accent-brass: #b58425;
   }
 
   body {
     font-family: var(--font-sans);
-    background-color: #f8fafc;
-    color: #0f172a;
+    background-color: var(--surface-canvas);
+    color: #1c1917;
+    line-height: 1.55;
   }
 
   h1, h2, h3, h4 {
     font-family: var(--font-display);
+    text-wrap: balance;
   }
 
   code, pre, .font-mono {
     font-family: var(--font-mono);
   }
+
+  button, a, input, select, textarea {
+    transition-duration: 150ms;
+    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 @media print {

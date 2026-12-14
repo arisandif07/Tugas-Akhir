@@ -14,6 +14,15 @@ interface WilayahSelectorProps {
   onChange: (next: AlamatData) => void;
   idPrefix: string;
   streetLabel?: string;
+  desaLabel?: string;
+  requiredRegionLabels?: boolean;
+  hideBottomFields?: boolean;
+  regionErrors?: {
+    provinsi?: string;
+    kabupaten?: string;
+    kecamatan?: string;
+    desa?: string;
+  };
 }
 
 export const WilayahSelector: React.FC<WilayahSelectorProps> = ({
@@ -21,6 +30,10 @@ export const WilayahSelector: React.FC<WilayahSelectorProps> = ({
   onChange,
   idPrefix,
   streetLabel = 'Alamat Jalan / Dusun',
+  desaLabel = 'Desa / Kelurahan',
+  requiredRegionLabels = false,
+  hideBottomFields = false,
+  regionErrors,
 }) => {
   const [provinces, setProvinces] = useState<WilayahItem[]>([]);
   const [regencies, setRegencies] = useState<WilayahItem[]>([]);
@@ -181,7 +194,8 @@ export const WilayahSelector: React.FC<WilayahSelectorProps> = ({
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor={`${idPrefix}-provinsi`} className="block text-xs font-medium text-slate-700">
-            Provinsi {loadingLevel === 'provinsi' ? '(memuat...)' : ''}
+            Provinsi {requiredRegionLabels && <span className="text-rose-600">*</span>}{' '}
+            {loadingLevel === 'provinsi' ? '(memuat...)' : ''}
           </label>
           {!manualFallback ? (
             <select
@@ -223,11 +237,15 @@ export const WilayahSelector: React.FC<WilayahSelectorProps> = ({
               className={inputClass}
             />
           )}
+          {regionErrors?.provinsi && (
+            <p className="mt-1 text-[11px] font-medium text-rose-600">{regionErrors.provinsi}</p>
+          )}
         </div>
 
         <div>
           <label htmlFor={`${idPrefix}-kabupaten`} className="block text-xs font-medium text-slate-700">
-            Kabupaten / Kota {loadingLevel === 'kabupaten' ? '(memuat...)' : ''}
+            Kabupaten / Kota {requiredRegionLabels && <span className="text-rose-600">*</span>}{' '}
+            {loadingLevel === 'kabupaten' ? '(memuat...)' : ''}
           </label>
           {!manualFallback ? (
             <select
@@ -272,11 +290,15 @@ export const WilayahSelector: React.FC<WilayahSelectorProps> = ({
               className={inputClass}
             />
           )}
+          {regionErrors?.kabupaten && (
+            <p className="mt-1 text-[11px] font-medium text-rose-600">{regionErrors.kabupaten}</p>
+          )}
         </div>
 
         <div>
           <label htmlFor={`${idPrefix}-kecamatan`} className="block text-xs font-medium text-slate-700">
-            Kecamatan {loadingLevel === 'kecamatan' ? '(memuat...)' : ''}
+            Kecamatan {requiredRegionLabels && <span className="text-rose-600">*</span>}{' '}
+            {loadingLevel === 'kecamatan' ? '(memuat...)' : ''}
           </label>
           {!manualFallback ? (
             <select
@@ -319,11 +341,15 @@ export const WilayahSelector: React.FC<WilayahSelectorProps> = ({
               className={inputClass}
             />
           )}
+          {regionErrors?.kecamatan && (
+            <p className="mt-1 text-[11px] font-medium text-rose-600">{regionErrors.kecamatan}</p>
+          )}
         </div>
 
         <div>
           <label htmlFor={`${idPrefix}-desa`} className="block text-xs font-medium text-slate-700">
-            Desa / Kelurahan {loadingLevel === 'desa' ? '(memuat...)' : ''}
+            {desaLabel} {requiredRegionLabels && <span className="text-rose-600">*</span>}{' '}
+            {loadingLevel === 'desa' ? '(memuat...)' : ''}
           </label>
           {!manualFallback ? (
             <div className="space-y-1.5">
@@ -375,63 +401,68 @@ export const WilayahSelector: React.FC<WilayahSelectorProps> = ({
               className={inputClass}
             />
           )}
+          {regionErrors?.desa && (
+            <p className="mt-1 text-[11px] font-medium text-rose-600">{regionErrors.desa}</p>
+          )}
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-6">
-        <div className="sm:col-span-3">
-          <label htmlFor={`${idPrefix}-jalan`} className="block text-xs font-medium text-slate-700">
-            {streetLabel}
-          </label>
-          <input
-            id={`${idPrefix}-jalan`}
-            type="text"
-            value={value.jalan}
-            onChange={(e) => onChange({ ...value, jalan: e.target.value })}
-            placeholder="Dusun / Nama Jalan"
-            className={inputClass}
-          />
+      {!hideBottomFields && (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-6">
+          <div className="sm:col-span-2 lg:col-span-3">
+            <label htmlFor={`${idPrefix}-jalan`} className="block text-xs font-medium text-slate-700">
+              {streetLabel}
+            </label>
+            <input
+              id={`${idPrefix}-jalan`}
+              type="text"
+              value={value.jalan}
+              onChange={(e) => onChange({ ...value, jalan: e.target.value })}
+              placeholder="Dusun / Nama Jalan"
+              className={inputClass}
+            />
+          </div>
+          <div>
+            <label htmlFor={`${idPrefix}-rt`} className="block text-xs font-medium text-slate-700">
+              RT
+            </label>
+            <input
+              id={`${idPrefix}-rt`}
+              type="text"
+              value={value.rt}
+              onChange={(e) => onChange({ ...value, rt: e.target.value })}
+              placeholder="001"
+              className={inputClass}
+            />
+          </div>
+          <div>
+            <label htmlFor={`${idPrefix}-rw`} className="block text-xs font-medium text-slate-700">
+              RW
+            </label>
+            <input
+              id={`${idPrefix}-rw`}
+              type="text"
+              value={value.rw}
+              onChange={(e) => onChange({ ...value, rw: e.target.value })}
+              placeholder="002"
+              className={inputClass}
+            />
+          </div>
+          <div>
+            <label htmlFor={`${idPrefix}-kodepos`} className="block text-xs font-medium text-slate-700">
+              Kode Pos
+            </label>
+            <input
+              id={`${idPrefix}-kodepos`}
+              type="text"
+              value={value.kodePos}
+              onChange={(e) => onChange({ ...value, kodePos: e.target.value })}
+              placeholder="52362"
+              className={inputClass}
+            />
+          </div>
         </div>
-        <div>
-          <label htmlFor={`${idPrefix}-rt`} className="block text-xs font-medium text-slate-700">
-            RT
-          </label>
-          <input
-            id={`${idPrefix}-rt`}
-            type="text"
-            value={value.rt}
-            onChange={(e) => onChange({ ...value, rt: e.target.value })}
-            placeholder="001"
-            className={inputClass}
-          />
-        </div>
-        <div>
-          <label htmlFor={`${idPrefix}-rw`} className="block text-xs font-medium text-slate-700">
-            RW
-          </label>
-          <input
-            id={`${idPrefix}-rw`}
-            type="text"
-            value={value.rw}
-            onChange={(e) => onChange({ ...value, rw: e.target.value })}
-            placeholder="002"
-            className={inputClass}
-          />
-        </div>
-        <div>
-          <label htmlFor={`${idPrefix}-kodepos`} className="block text-xs font-medium text-slate-700">
-            Kode Pos
-          </label>
-          <input
-            id={`${idPrefix}-kodepos`}
-            type="text"
-            value={value.kodePos}
-            onChange={(e) => onChange({ ...value, kodePos: e.target.value })}
-            placeholder="52362"
-            className={inputClass}
-          />
-        </div>
-      </div>
+      )}
     </div>
   );
 };

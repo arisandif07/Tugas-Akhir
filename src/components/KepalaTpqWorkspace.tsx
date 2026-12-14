@@ -55,6 +55,7 @@ interface KepalaTpqWorkspaceProps {
     lembagaOverride?: { lembagaNama: string; lembagaNspq?: string; ttdDataUrl?: string }
   ) => void;
   onRejectSurat?: (localId: string, catatan: string) => void;
+  onAuthenticated?: () => void;
   onLogout?: () => void;
 }
 
@@ -66,6 +67,7 @@ export const KepalaTpqWorkspace: React.FC<KepalaTpqWorkspaceProps> = ({
   edaranList = [],
   onApproveSurat,
   onRejectSurat,
+  onAuthenticated,
   onLogout,
 }) => {
   const [session, setSession] = useState<StoredSession | null>(() => loadAuthSession('kepala_tpq'));
@@ -206,7 +208,10 @@ export const KepalaTpqWorkspace: React.FC<KepalaTpqWorkspaceProps> = ({
         role="kepala_tpq"
         title="Masuk Kepala TPQ"
         description="Masukkan PIN Kepala TPQ untuk menyetujui pengajuan surat menyurat dan menerbitkan QR Code verifikasi."
-        onAuthenticated={(s) => setSession(s)}
+        onAuthenticated={(s) => {
+          setSession(s);
+          onAuthenticated?.();
+        }}
       />
     );
   }
@@ -439,41 +444,41 @@ export const KepalaTpqWorkspace: React.FC<KepalaTpqWorkspaceProps> = ({
       headerTitle="Persetujuan Surat Menyurat Kepala TPQ"
       headerSubtitle={`Menunggu: ${pendingList.length} · Disetujui: ${approvedList.length} · Ditolak: ${rejectedList.length}`}
     >
-      {/* Baris 3 Kartu KPI */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="flex items-center gap-4 rounded-xl border border-slate-200 bg-white px-5 py-4">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sky-50 text-sky-600">
-            <ListFilter className="h-5 w-5" aria-hidden="true" />
+      {/* Bilah KPI Terpadu */}
+      <div className="grid grid-cols-1 divide-y divide-stone-200 overflow-hidden rounded-lg border border-stone-200 bg-white sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        <div className="px-5 py-4">
+          <div className="flex items-center gap-2 text-xs font-medium text-stone-500">
+            <ListFilter className="h-4 w-4 text-stone-400" aria-hidden="true" />
+            <span>Total Pengajuan Surat</span>
           </div>
-          <div>
-            <p className="text-2xl font-bold text-slate-900 tabular-nums">{scopedSuratList.length}</p>
-            <p className="text-xs text-slate-500">Total Pengajuan Surat</p>
-          </div>
+          <p className="mt-2 font-mono text-2xl font-bold text-stone-900 tabular-nums sm:text-3xl">
+            {scopedSuratList.length}
+          </p>
         </div>
-        <div className="flex items-center gap-4 rounded-xl border border-slate-200 bg-white px-5 py-4">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber-600">
-            <Clock className="h-5 w-5" aria-hidden="true" />
+        <div className="px-5 py-4">
+          <div className="flex items-center gap-2 text-xs font-medium text-stone-500">
+            <Clock className="h-4 w-4 text-amber-700" aria-hidden="true" />
+            <span>Menunggu Persetujuan</span>
           </div>
-          <div>
-            <p className="text-2xl font-bold text-slate-900 tabular-nums">{pendingList.length}</p>
-            <p className="text-xs text-slate-500">Menunggu Persetujuan</p>
-          </div>
+          <p className="mt-2 font-mono text-2xl font-bold text-stone-900 tabular-nums sm:text-3xl">
+            {pendingList.length}
+          </p>
         </div>
-        <div className="flex items-center gap-4 rounded-xl border border-slate-200 bg-white px-5 py-4">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-            <FileCheck2 className="h-5 w-5" aria-hidden="true" />
+        <div className="px-5 py-4">
+          <div className="flex items-center gap-2 text-xs font-medium text-stone-500">
+            <FileCheck2 className="h-4 w-4 text-[#0f442c]" aria-hidden="true" />
+            <span>Disetujui &amp; Ber-QR</span>
           </div>
-          <div>
-            <p className="text-2xl font-bold text-slate-900 tabular-nums">{approvedList.length}</p>
-            <p className="text-xs text-slate-500">Disetujui &amp; Ber-QR</p>
-          </div>
+          <p className="mt-2 font-mono text-2xl font-bold text-stone-900 tabular-nums sm:text-3xl">
+            {approvedList.length}
+          </p>
         </div>
       </div>
 
       {/* Pengaturan Unit TPQ & Identitas Penanda Tangan */}
       <section
         aria-labelledby="heading-identitas-penanda-tangan"
-        className="rounded-xl border border-slate-200 bg-white p-5"
+        className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -576,7 +581,7 @@ export const KepalaTpqWorkspace: React.FC<KepalaTpqWorkspaceProps> = ({
       {relevantEdaran.length > 0 && (
         <section
           aria-labelledby="heading-edaran-kepala"
-          className="rounded-xl border border-slate-200 bg-white p-5"
+          className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5"
         >
           <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
             <Megaphone className="h-4 w-4 text-teal-700" aria-hidden="true" />
@@ -621,7 +626,7 @@ export const KepalaTpqWorkspace: React.FC<KepalaTpqWorkspaceProps> = ({
 
       {/* Antrean Pending */}
       {(activeView === 'all' || activeView === 'pending') && (
-        <section aria-labelledby="heading-pending" className="rounded-xl border border-slate-200 bg-white p-6">
+        <section aria-labelledby="heading-pending" className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
           <h2 id="heading-pending" className="text-lg font-semibold text-slate-900">
             Pengajuan Menunggu Persetujuan ({pendingList.length})
           </h2>
@@ -670,7 +675,7 @@ export const KepalaTpqWorkspace: React.FC<KepalaTpqWorkspaceProps> = ({
                               type="button"
                               disabled={processingId === surat.localId}
                               onClick={() => handleTerbitkanQr(surat)}
-                              className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-teal-800 disabled:opacity-60 whitespace-nowrap shrink-0"
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0f442c] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#0a311f] disabled:opacity-60 whitespace-nowrap shrink-0"
                             >
                               <QrCode className="h-4 w-4" aria-hidden="true" />
                               {processingId === surat.localId ? 'Mendaftarkan...' : 'Terbitkan QR'}
@@ -702,7 +707,7 @@ export const KepalaTpqWorkspace: React.FC<KepalaTpqWorkspaceProps> = ({
                                 value={rejectReason}
                                 onChange={(e) => setRejectReason(e.target.value)}
                                 placeholder="Tuliskan catatan revisi untuk Operator TPQ..."
-                                className="min-w-[240px] flex-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900"
+                                className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 sm:min-w-[240px] sm:flex-1"
                               />
                               <button
                                 type="button"
@@ -733,7 +738,7 @@ export const KepalaTpqWorkspace: React.FC<KepalaTpqWorkspaceProps> = ({
 
       {/* Riwayat Disetujui */}
       {(activeView === 'all' || activeView === 'approved') && (
-        <section aria-labelledby="heading-approved" className="rounded-xl border border-slate-200 bg-white p-6">
+        <section aria-labelledby="heading-approved" className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="heading-approved" className="text-lg font-semibold text-slate-900">
               Dokumen Disetujui ({approvedList.length})
@@ -808,7 +813,7 @@ export const KepalaTpqWorkspace: React.FC<KepalaTpqWorkspaceProps> = ({
                                   setExportingPdfId(null);
                                 }
                               }}
-                              className="inline-flex items-center gap-1.5 rounded-lg bg-[#16a34a] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#15803d] disabled:opacity-60 whitespace-nowrap shrink-0"
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0f442c] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#0a311f] disabled:opacity-60 whitespace-nowrap shrink-0"
                             >
                               <Download className="h-3.5 w-3.5" aria-hidden="true" />
                               {exportingPdfId === surat.localId ? 'Menyiapkan...' : 'Unduh PDF'}
@@ -835,7 +840,7 @@ export const KepalaTpqWorkspace: React.FC<KepalaTpqWorkspaceProps> = ({
 
       {/* Riwayat Ditolak / Perlu Revisi */}
       {(activeView === 'all' || activeView === 'rejected') && rejectedList.length > 0 && (
-        <section aria-labelledby="heading-rejected" className="rounded-xl border border-slate-200 bg-white p-6">
+        <section aria-labelledby="heading-rejected" className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
           <h2 id="heading-rejected" className="text-lg font-semibold text-slate-900">
             Surat Perlu Revisi / Ditolak ({rejectedList.length})
           </h2>

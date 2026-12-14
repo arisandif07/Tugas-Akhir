@@ -12,6 +12,15 @@ export interface SusInterpretation {
   summary: string;
 }
 
+export const KUESIONER_DEVICE_OPTIONS = [
+  'Ponsel Android',
+  'iPhone',
+  'Laptop/PC',
+  'Tablet',
+] as const;
+
+export type KuesionerDeviceOption = (typeof KUESIONER_DEVICE_OPTIONS)[number];
+
 export const SUS_LIKERT_OPTIONS: Array<{ value: number; short: string; label: string }> = [
   { value: 1, short: 'STS', label: 'Sangat Tidak Setuju' },
   { value: 2, short: 'TS', label: 'Tidak Setuju' },

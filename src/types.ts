@@ -88,15 +88,24 @@ export interface AlamatData {
 export interface SantriRecord {
   id: string;
   nikAnak: string;
+  belumPunyaNik?: boolean;
   noKk: string;
   nama: string;
   tempatLahir: string;
   tglLahir: string;
+  tanggalMasuk?: string;
+  tingkatKelas?: string;
+  kewarganegaraan?: string;
+  nisn?: string;
+  belumPunyaNisn?: boolean;
   jenisKelamin: string;
   agama: string;
+  noHp?: string;
+  tidakPunyaNoHp?: boolean;
   alamat: AlamatData;
   ayah: OrangTuaData;
   ibu: OrangTuaData;
+  waliTipe?: 'Ayah Kandung' | 'Ibu Kandung' | 'Lainnya';
   waliNama: string;
   waliHubungan: string;
   metode: 'manual' | 'ekstraksi';
@@ -104,17 +113,45 @@ export interface SantriRecord {
   createdAt: string;
 }
 
+export interface UstadzPenugasanData {
+  tanggalEfektif: string;
+  fungsiJabatan: string;
+  tmtUstadz: string;
+  statusPenugasan: string;
+  instansiSk: string;
+  noSk: string;
+  tanggalSk: string;
+  jenisSk: string;
+  fileSkName: string;
+  fileSkType: string;
+  fileSkDataUrl: string;
+}
+
 export interface UstadzRecord {
   id: string;
+  fotoDataUrl?: string;
   nik: string;
+  npk?: string;
+  nuptk?: string;
+  npwp?: string;
   gelarDepan: string;
   nama: string;
   gelarBelakang: string;
+  statusKepegawaian?: 'PNS' | 'Non PNS' | 'PPPK' | string;
+  noHp?: string;
+  email?: string;
   tempatLahir: string;
   tglLahir: string;
   jenisKelamin: string;
   agama: string;
   golonganDarah: string;
+  pendidikanTerakhir?: string;
+  prodiTerakhir?: string;
+  tanggalIjazah?: string;
+  statusTempatTinggal?: string;
+  transportasi?: string;
+  jarakTempuh?: string;
+  waktuTempuh?: string;
   statusPerkawinan: string;
   pekerjaan: string;
   alamat: AlamatData;
@@ -122,6 +159,7 @@ export interface UstadzRecord {
   noKk: string;
   namaPasangan: string;
   jumlahAnak: string;
+  penugasan?: UstadzPenugasanData;
   metode: 'manual' | 'ekstraksi';
   durasiDetik: number;
   createdAt: string;

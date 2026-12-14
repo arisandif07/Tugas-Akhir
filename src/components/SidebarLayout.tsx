@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import {
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   ChevronUp,
   LogOut,
+  Menu,
   User,
+  X,
 } from 'lucide-react';
 import { BrandWordmark, LpqEmblem } from './LpqEmblem';
 
@@ -50,10 +50,8 @@ export const SidebarLayout: React.FC<SidebarLayoutProps> = ({
   headerActions,
   children,
 }) => {
-  const [sidebarOpen, setSidebarOpen] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
-  );
-  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(false);
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
 
   const handleSelect = (id: string) => {
     onSelectItem(id);
@@ -63,7 +61,7 @@ export const SidebarLayout: React.FC<SidebarLayoutProps> = ({
   };
 
   const toggleGroup = (groupName: string) => {
-    setCollapsedGroups((prev) => ({ ...prev, [groupName]: !prev[groupName] }));
+    setExpandedGroups((prev) => ({ ...prev, [groupName]: !prev[groupName] }));
   };
 
   // Kelompokkan item sambil menjaga urutan kemunculan
@@ -82,23 +80,40 @@ export const SidebarLayout: React.FC<SidebarLayoutProps> = ({
   const displayUser = welcomeName || subtitle || roleLabel;
 
   return (
-    <div className="flex min-h-screen bg-[#f4f6f9] text-slate-900">
-      {/* Sidebar Kiri */}
+    <div className="flex min-h-screen overflow-x-hidden bg-[#f6f5f1] text-stone-900">
+      {/* Backdrop Seluler saat Sidebar Terbuka */}
+      {sidebarOpen && (
+        <div
+          aria-hidden="true"
+          onClick={() => setSidebarOpen(false)}
+          className="no-print fixed inset-0 z-30 bg-stone-950/40 md:hidden"
+        />
+      )}
+
+      {/* Sidebar Kiri (Awalnya tersembunyi; drawer di seluler, panel kiri di desktop) */}
       {sidebarOpen && (
         <aside
           aria-label="Menu Samping Ruang Kerja"
-          className="no-print flex w-64 shrink-0 flex-col justify-between border-r border-slate-200 bg-white md:sticky md:top-0 md:h-screen"
+          className="no-print fixed inset-y-0 left-0 z-40 flex w-[min(18rem,85vw)] shrink-0 flex-col justify-between border-r border-stone-200 bg-white sm:w-64 md:sticky md:top-0 md:z-auto md:h-screen"
         >
           <div className="flex min-h-0 flex-1 flex-col">
             {/* Brand Sidebar */}
-            <div className="flex h-16 shrink-0 items-center justify-between border-b border-slate-100 px-5">
+            <div className="flex h-16 shrink-0 items-center justify-between border-b border-stone-200 px-4">
               <BrandWordmark />
+              <button
+                type="button"
+                onClick={() => setSidebarOpen(false)}
+                aria-label="Tutup menu samping"
+                className="rounded-md p-1.5 text-stone-500 hover:bg-stone-100 hover:text-stone-900"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
             </div>
 
             {/* Navigasi Vertikal */}
             <nav
               aria-label="Menu Navigasi Peran"
-              className="flex-1 space-y-1.5 overflow-y-auto px-3 py-4"
+              className="flex-1 space-y-1 overflow-y-auto px-3 py-4"
             >
               {sections.map((section, sIdx) => {
                 if (!section.group) {
@@ -112,18 +127,24 @@ export const SidebarLayout: React.FC<SidebarLayoutProps> = ({
                         aria-current={active ? 'page' : undefined}
                         className={`flex w-full items-center justify-between gap-2 rounded-md px-3 py-2 text-left text-[13px] transition-colors ${
                           active
-                            ? 'bg-[#c7f5cd] font-semibold text-[#14532d]'
-                            : 'font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900'
+                            ? 'bg-[#0f442c] font-semibold text-white'
+                            : 'font-medium text-stone-700 hover:bg-stone-100 hover:text-stone-900'
                         }`}
                       >
                         <span className="flex items-center gap-2.5 truncate">
-                          <span className={`shrink-0 ${active ? 'text-[#15803d]' : 'text-slate-400'}`}>
+                          <span className={`shrink-0 ${active ? 'text-amber-200' : 'text-stone-400'}`}>
                             {item.icon}
                           </span>
                           <span className="truncate">{item.label}</span>
                         </span>
                         {item.badge !== undefined && (
-                          <span className="rounded bg-[#16a34a] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-white tabular-nums">
+                          <span
+                            className={`rounded px-1.5 py-0.5 font-mono text-[11px] font-medium tabular-nums ${
+                              active
+                                ? 'bg-white/20 text-white'
+                                : 'bg-stone-100 text-stone-700'
+                            }`}
+                          >
                             {item.badge}
                           </span>
                         )}
@@ -132,27 +153,27 @@ export const SidebarLayout: React.FC<SidebarLayoutProps> = ({
                   });
                 }
 
-                const isGroupCollapsed = Boolean(collapsedGroups[section.group]);
+                const isGroupExpanded = Boolean(expandedGroups[section.group]);
                 return (
                   <div key={`${section.group}-${sIdx}`} className="pt-1">
                     <button
                       type="button"
                       onClick={() => toggleGroup(section.group!)}
-                      aria-expanded={!isGroupCollapsed}
-                      className="flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-[13px] font-medium text-slate-700 hover:bg-slate-50"
+                      aria-expanded={isGroupExpanded}
+                      className="flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-[13px] font-medium text-stone-700 hover:bg-stone-100 hover:text-stone-900"
                     >
                       <span className="flex items-center gap-2.5 truncate">
-                        <span className="shrink-0 text-slate-400">{section.items[0]?.icon}</span>
+                        <span className="shrink-0 text-stone-400">{section.items[0]?.icon}</span>
                         <span className="truncate">{section.group}</span>
                       </span>
-                      {isGroupCollapsed ? (
-                        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+                      {isGroupExpanded ? (
+                        <ChevronUp className="h-3.5 w-3.5 shrink-0 text-stone-400" aria-hidden="true" />
                       ) : (
-                        <ChevronUp className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+                        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-stone-400" aria-hidden="true" />
                       )}
                     </button>
 
-                    {!isGroupCollapsed && (
+                    {isGroupExpanded && (
                       <div className="mt-0.5 space-y-0.5 pl-8">
                         {section.items.map((item) => {
                           const active = item.id === activeItemId;
@@ -164,13 +185,19 @@ export const SidebarLayout: React.FC<SidebarLayoutProps> = ({
                               aria-current={active ? 'page' : undefined}
                               className={`flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-[12.5px] transition-colors ${
                                 active
-                                  ? 'bg-[#c7f5cd] font-semibold text-[#14532d]'
-                                  : 'font-normal text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                                  ? 'bg-[#0f442c] font-semibold text-white'
+                                  : 'font-normal text-stone-600 hover:bg-stone-100 hover:text-stone-900'
                               }`}
                             >
                               <span className="truncate">{item.label}</span>
                               {item.badge !== undefined && (
-                                <span className="rounded bg-[#16a34a] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white tabular-nums">
+                                <span
+                                  className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-medium tabular-nums ${
+                                    active
+                                      ? 'bg-white/20 text-white'
+                                      : 'bg-stone-100 text-stone-700'
+                                  }`}
+                                >
                                   {item.badge}
                                 </span>
                               )}
@@ -182,71 +209,73 @@ export const SidebarLayout: React.FC<SidebarLayoutProps> = ({
                   </div>
                 );
               })}
-
             </nav>
           </div>
 
           {/* Footer Sidebar */}
-          <div className="border-t border-slate-100 px-4 py-3 text-center">
-            <p className="text-[11px] font-semibold text-slate-500">
-              BADKO LPQ <span className="font-normal text-slate-400">Petarukan</span>
+          <div className="border-t border-stone-200 px-4 py-3 text-left">
+            <p className="text-[11px] font-semibold text-stone-700">
+              BADKO LPQ Petarukan
             </p>
-            <p className="mt-0.5 text-[10px] text-slate-400">
-              Sistem Administrasi Digital · 2026
+            <p className="mt-0.5 text-[11px] text-stone-500">
+              Administrasi Kelembagaan · 2026
             </p>
           </div>
         </aside>
       )}
 
       {/* Kolom Kanan: Top Bar + Konten */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        {/* Top Bar ala Dashboard Institusi */}
-        <header className="no-print sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
+      <div className="flex min-w-0 flex-1 flex-col overflow-x-hidden">
+        {/* Top Bar Institusi */}
+        <header className="no-print sticky top-0 z-20 flex min-h-16 items-center justify-between gap-2 border-b border-stone-200 bg-white px-3 py-2 sm:gap-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={() => setSidebarOpen((prev) => !prev)}
               aria-label={sidebarOpen ? 'Sembunyikan menu kiri' : 'Tampilkan menu kiri'}
               aria-expanded={sidebarOpen}
               title={sidebarOpen ? 'Sembunyikan menu kiri' : 'Tampilkan menu kiri'}
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-2xs transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-stone-300 bg-white text-stone-700 transition-colors hover:bg-stone-50 hover:text-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f442c] sm:w-auto sm:px-3"
             >
               {sidebarOpen ? (
-                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                <X className="h-4 w-4 shrink-0" aria-hidden="true" />
               ) : (
-                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                <Menu className="h-4 w-4 shrink-0" aria-hidden="true" />
               )}
+              <span className="hidden text-xs font-semibold sm:inline whitespace-nowrap">
+                {sidebarOpen ? 'Tutup' : 'Menu'}
+              </span>
             </button>
 
             {institutionLogoUrl ? (
               <img
                 src={institutionLogoUrl}
                 alt={`Logo ${displayInstitution}`}
-                className="h-9 w-9 shrink-0 rounded border border-slate-200 bg-white object-contain p-0.5"
+                className="h-8 w-8 shrink-0 rounded border border-stone-200 bg-white object-contain p-0.5 sm:h-9 sm:w-9"
               />
             ) : (
-              <LpqEmblem className="h-9 w-9 shrink-0" />
+              <LpqEmblem className="h-8 w-8 shrink-0 sm:h-9 sm:w-9" />
             )}
 
             <div className="min-w-0 leading-tight">
-              <p className="text-[11px] font-medium text-slate-500 truncate">{roleLabel}</p>
-              <p className="text-xs font-bold text-slate-800 truncate">{displayInstitution}</p>
+              <p className="text-[11px] font-medium text-stone-500 truncate">{roleLabel}</p>
+              <p className="text-xs font-bold text-stone-900 truncate">{displayInstitution}</p>
               {institutionSub && (
-                <p className="font-mono text-[11px] text-slate-500 tabular-nums truncate">
+                <p className="hidden font-mono text-[11px] text-stone-500 tabular-nums truncate sm:block">
                   {institutionSub}
                 </p>
               )}
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             {headerActions}
 
-            <div className="hidden items-center gap-2 border-l border-slate-200 pl-3 sm:flex">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-500">
-                <User className="h-4 w-4" aria-hidden="true" />
+            <div className="hidden items-center gap-2 border-l border-stone-200 pl-3 sm:flex">
+              <span className="flex h-7 w-7 items-center justify-center rounded-md border border-stone-200 bg-stone-50 text-stone-500">
+                <User className="h-3.5 w-3.5" aria-hidden="true" />
               </span>
-              <span className="max-w-[160px] truncate text-xs font-semibold uppercase tracking-wide text-slate-700">
+              <span className="max-w-[160px] truncate text-xs font-semibold text-stone-700">
                 {displayUser}
               </span>
             </div>
@@ -255,7 +284,7 @@ export const SidebarLayout: React.FC<SidebarLayoutProps> = ({
               <button
                 type="button"
                 onClick={onLogout}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-50 whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-50 whitespace-nowrap shrink-0 sm:px-3"
               >
                 <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                 Keluar
@@ -265,41 +294,23 @@ export const SidebarLayout: React.FC<SidebarLayoutProps> = ({
         </header>
 
         {/* Konten Utama */}
-        <main className="flex-1 space-y-5 p-4 sm:p-6">
-          {/* Banner Selamat Datang Gradien Hijau */}
-          <div className="no-print relative overflow-hidden rounded-xl bg-gradient-to-r from-[#bff3c8] via-[#83ea9c] to-[#4ade80] px-6 py-4">
-            <svg
-              className="pointer-events-none absolute inset-y-0 right-0 h-full w-2/3 text-white/35"
-              viewBox="0 0 600 120"
-              fill="none"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-            >
-              <polyline points="220,110 290,25 360,95 440,15 510,85 590,20" stroke="currentColor" strokeWidth="1.2" />
-              <polyline points="260,15 330,105 405,30 480,105 565,40" stroke="currentColor" strokeWidth="1" />
-              <line x1="290" y1="25" x2="405" y2="30" stroke="currentColor" strokeWidth="1" />
-              <line x1="360" y1="95" x2="480" y2="105" stroke="currentColor" strokeWidth="1" />
-              <circle cx="290" cy="25" r="3" fill="currentColor" />
-              <circle cx="360" cy="95" r="3" fill="currentColor" />
-              <circle cx="440" cy="15" r="3" fill="currentColor" />
-              <circle cx="510" cy="85" r="3" fill="currentColor" />
-              <circle cx="405" cy="30" r="2.5" fill="currentColor" />
-              <circle cx="480" cy="105" r="2.5" fill="currentColor" />
-            </svg>
-
-            <div className="relative flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <p className="text-xs font-medium text-emerald-950/80">Selamat datang,</p>
-                <p className="mt-0.5 text-xl font-bold uppercase tracking-tight text-slate-900 sm:text-2xl">
-                  {displayUser}
+        <main className="flex-1 space-y-5 p-3 sm:space-y-6 sm:p-6">
+          {/* Header Konteks Institusional (Solid Hijau Madrasah + Garis Kuningan) */}
+          <div className="no-print rounded-lg border border-[#0a311f] border-b-2 border-b-[#b58425] bg-[#0f442c] px-4 py-4 text-white sm:px-6 sm:py-5">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-amber-200">
+                  {roleLabel} · {displayUser}
                 </p>
+                <h1 className="mt-0.5 text-lg font-bold tracking-tight text-white sm:text-2xl">
+                  {headerTitle}
+                </h1>
               </div>
-              <div className="text-left sm:text-right">
-                <h1 className="text-sm font-bold text-emerald-950 sm:text-base">{headerTitle}</h1>
-                {headerSubtitle && (
-                  <p className="text-xs text-emerald-950/80">{headerSubtitle}</p>
-                )}
-              </div>
+              {headerSubtitle && (
+                <p className="min-w-0 text-xs text-emerald-100/90 sm:text-right">
+                  {headerSubtitle}
+                </p>
+              )}
             </div>
           </div>
 

@@ -104,7 +104,7 @@ class AppErrorBoundary extends React.Component<
               <button
                 type="button"
                 onClick={() => window.location.reload()}
-                className="rounded-lg bg-[#16a34a] px-4 py-2 text-xs font-semibold text-white hover:bg-[#15803d]"
+                className="rounded-lg bg-[#115e3b] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0d4b2f]"
               >
                 Muat Ulang
               </button>
@@ -136,6 +136,7 @@ export default function App({ initialRoute, initialVerifyId }: AppProps) {
   const [route, setRoute] = useState<AppRoute>(initialRoute ?? parsed.route);
   const [verifyId, setVerifyId] = useState<string>(initialVerifyId ?? parsed.verifyId);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [, setAuthRevision] = useState(0);
 
   const [profil, setProfil] = useState<ProfilLembaga | null>(() => loadProfilLembaga());
   const [mudir, setMudir] = useState<MudirData | null>(() => loadMudirData());
@@ -181,6 +182,7 @@ export default function App({ initialRoute, initialVerifyId }: AppProps) {
     if (route === 'kepala_tpq') clearAuthSession('kepala_tpq');
     if (route === 'pimpinan') clearAuthSession('pimpinan');
     if (route === 'admin') clearAuthSession('admin');
+    setAuthRevision((n) => n + 1);
     navigate('home');
   };
 
@@ -413,6 +415,7 @@ export default function App({ initialRoute, initialVerifyId }: AppProps) {
           edaranList={edaranList}
           onApproveSurat={handleApproveSurat}
           onRejectSurat={handleRejectSurat}
+          onAuthenticated={() => setAuthRevision((n) => n + 1)}
           onLogout={handleLogoutRole}
         />
       );
@@ -431,6 +434,7 @@ export default function App({ initialRoute, initialVerifyId }: AppProps) {
           onSaveTpqBinaanList={handleSaveTpqBinaanList}
           edaranList={edaranList}
           onSaveEdaranList={handleSaveEdaranList}
+          onAuthenticated={() => setAuthRevision((n) => n + 1)}
           onLogout={handleLogoutRole}
         />
       );
@@ -439,6 +443,7 @@ export default function App({ initialRoute, initialVerifyId }: AppProps) {
     if (route === 'admin') {
       return (
         <AdminWorkspace
+          onAuthenticated={() => setAuthRevision((n) => n + 1)}
           onLogout={handleLogoutRole}
         />
       );
@@ -460,17 +465,17 @@ export default function App({ initialRoute, initialVerifyId }: AppProps) {
 
   return (
     <AppErrorBoundary>
-      <div className="flex min-h-screen flex-col bg-[#f4f6f9] text-slate-900">
+      <div className="flex min-h-screen flex-col bg-[#f6f5f1] text-stone-900">
       {/* Header Simpel */}
-      <header className="no-print sticky top-0 z-30 border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-8 px-4 py-3.5 sm:px-6">
+      <header className="no-print sticky top-0 z-30 border-b border-stone-200 bg-white">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:gap-8 sm:px-6 sm:py-3.5">
           <a
             href="/"
             onClick={(e) => {
               e.preventDefault();
               navigate('home');
             }}
-            className="text-base font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
+            className="text-base font-bold tracking-tight text-stone-900 whitespace-nowrap shrink-0"
           >
             BADKO LPQ Petarukan
           </a>
@@ -480,21 +485,21 @@ export default function App({ initialRoute, initialVerifyId }: AppProps) {
             route === 'kepala_tpq' ||
             route === 'pimpinan' ||
             route === 'admin') ? (
-            <nav aria-label="Navigasi Ruang Kerja" className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
-              <span className="font-semibold text-slate-900 whitespace-nowrap shrink-0">
+            <nav aria-label="Navigasi Ruang Kerja" className="hidden md:flex items-center gap-6 text-sm font-medium text-stone-600">
+              <span className="font-semibold text-stone-900 whitespace-nowrap shrink-0">
                 {ROLE_LABELS[route]}
               </span>
             </nav>
           ) : (
-            <nav aria-label="Navigasi Utama" className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
+            <nav aria-label="Navigasi Utama" className="hidden md:flex items-center gap-6 text-sm font-medium text-stone-600">
               <a
                 href="/"
                 onClick={(e) => {
                   e.preventDefault();
                   navigate('home');
                 }}
-                className={`transition-colors hover:text-slate-900 whitespace-nowrap shrink-0 ${
-                  route === 'home' ? 'text-teal-800 underline underline-offset-4' : ''
+                className={`transition-colors hover:text-stone-900 hover:underline hover:underline-offset-4 whitespace-nowrap shrink-0 ${
+                  route === 'home' ? 'font-semibold text-[#0f442c] underline underline-offset-4' : ''
                 }`}
               >
                 Halaman Masuk
@@ -506,8 +511,8 @@ export default function App({ initialRoute, initialVerifyId }: AppProps) {
                     e.preventDefault();
                     navigate('publik', '');
                   }}
-                  className={`transition-colors hover:text-slate-900 whitespace-nowrap shrink-0 ${
-                    route === 'publik' ? 'text-teal-800 underline underline-offset-4' : ''
+                  className={`transition-colors hover:text-stone-900 hover:underline hover:underline-offset-4 whitespace-nowrap shrink-0 ${
+                    route === 'publik' ? 'font-semibold text-[#0f442c] underline underline-offset-4' : ''
                   }`}
                 >
                   Verifikasi QR
@@ -521,7 +526,7 @@ export default function App({ initialRoute, initialVerifyId }: AppProps) {
               <button
                 type="button"
                 onClick={handleLogoutRole}
-                className="hidden md:inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0"
+                className="hidden md:inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3.5 py-2 text-xs font-medium text-stone-700 hover:bg-stone-50 whitespace-nowrap shrink-0"
               >
                 <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                 Keluar
@@ -530,7 +535,7 @@ export default function App({ initialRoute, initialVerifyId }: AppProps) {
               <button
                 type="button"
                 onClick={() => navigate(route === 'publik' ? 'home' : 'publik', '')}
-                className="hidden md:inline-flex items-center rounded-lg bg-teal-700 px-4 py-2 text-xs font-medium text-white hover:bg-teal-800 whitespace-nowrap shrink-0"
+                className="hidden md:inline-flex items-center rounded-lg bg-[#0f442c] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0a311f] whitespace-nowrap shrink-0"
               >
                 {route === 'publik' ? 'Masuk Sistem' : 'Cek Surat'}
               </button>
@@ -541,7 +546,7 @@ export default function App({ initialRoute, initialVerifyId }: AppProps) {
               aria-label={mobileMenuOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
               aria-expanded={mobileMenuOpen}
               onClick={() => setMobileMenuOpen((prev) => !prev)}
-              className="inline-flex items-center justify-center rounded-lg border border-slate-300 p-2 text-slate-700 hover:bg-slate-100 md:hidden"
+              className="inline-flex items-center justify-center rounded-lg border border-stone-300 p-2 text-stone-700 hover:bg-stone-100 md:hidden"
             >
               {mobileMenuOpen ? (
                 <X className="h-5 w-5" aria-hidden="true" />
@@ -556,7 +561,7 @@ export default function App({ initialRoute, initialVerifyId }: AppProps) {
         {mobileMenuOpen && (
           <nav
             aria-label="Navigasi Peran Seluler"
-            className="border-t border-slate-200 bg-white px-4 py-3 md:hidden"
+            className="border-t border-stone-200 bg-white px-4 py-3 md:hidden"
           >
             <div className="flex flex-col space-y-2 text-sm font-medium">
               {isAuthenticatedWorkspace &&
@@ -565,7 +570,7 @@ export default function App({ initialRoute, initialVerifyId }: AppProps) {
                 route === 'pimpinan' ||
                 route === 'admin') ? (
                 <>
-                  <p className="px-3 py-1 text-xs font-semibold text-slate-500">
+                  <p className="px-3 py-1 text-xs font-semibold text-stone-500">
                     Peran aktif: {ROLE_LABELS[route]}
                   </p>
                   <button
@@ -581,7 +586,7 @@ export default function App({ initialRoute, initialVerifyId }: AppProps) {
                   <button
                     type="button"
                     onClick={() => navigate('home')}
-                    className="rounded-lg px-3 py-2 text-left text-slate-700 hover:bg-slate-100"
+                    className="rounded-lg px-3 py-2 text-left text-stone-700 hover:bg-stone-100"
                   >
                     Halaman Masuk
                   </button>
@@ -589,7 +594,7 @@ export default function App({ initialRoute, initialVerifyId }: AppProps) {
                     <button
                       type="button"
                       onClick={() => navigate('publik', '')}
-                      className="rounded-lg px-3 py-2 text-left text-slate-700 hover:bg-slate-100"
+                      className="rounded-lg px-3 py-2 text-left text-stone-700 hover:bg-stone-100"
                     >
                       Verifikasi QR Publik
                     </button>
@@ -602,11 +607,11 @@ export default function App({ initialRoute, initialVerifyId }: AppProps) {
       </header>
 
       {/* Main Content */}
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-5 sm:px-6 sm:py-8">
         {renderMainContent()}
       </main>
 
-      <footer className="no-print border-t border-slate-200 bg-white py-4 text-center text-xs text-slate-500">
+      <footer className="no-print border-t border-stone-200 bg-white px-4 py-4 text-center text-xs text-stone-500">
         Sistem Administrasi Digital LPQ · BADKO LPQ Kecamatan Petarukan, Kabupaten Pemalang
       </footer>
       </div>

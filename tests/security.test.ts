@@ -72,7 +72,7 @@ describe('Keamanan & Validasi Backend (/api)', () => {
   });
 
   describe('Validasi Payload Gemini & Proxy', () => {
-    it('menerima payload valid berisi hanya contents (1 teks + 1 gambar)', () => {
+    it('menerima payload valid berisi hanya contents (1 teks + 1 gambar atau PDF)', () => {
       const result = validateGeminiPayload({
         contents: [
           {
@@ -84,6 +84,18 @@ describe('Keamanan & Validasi Backend (/api)', () => {
         ],
       });
       expect(result.valid).toBe(true);
+
+      const pdfResult = validateGeminiPayload({
+        contents: [
+          {
+            parts: [
+              { text: 'Ekstrak data Formulir PDF' },
+              { inlineData: { mimeType: 'application/pdf', data: VALID_TINY_BASE64 } },
+            ],
+          },
+        ],
+      });
+      expect(pdfResult.valid).toBe(true);
     });
 
     it('menolak payload jika ada properti selain contents', () => {
@@ -554,6 +566,7 @@ describe('Keamanan & Validasi Backend (/api)', () => {
             respondenNama: 'Operator A',
             lembagaNama: 'TPQ Miftahul Ulum',
             peran: 'Operator LPQ',
+            device: 'Laptop/PC',
             skor: [5, 2, 4, 2, 5, 1, 4, 2, 4, 2],
             saran: 'Sangat membantu',
           },
@@ -562,6 +575,7 @@ describe('Keamanan & Validasi Backend (/api)', () => {
       );
       expect(okMock.getStatus()).toBe(200);
       expect(JSON.parse(forwardedBody).skorSus).toBe(82.5);
+      expect(JSON.parse(forwardedBody).device).toBe('Laptop/PC');
     });
   });
 });

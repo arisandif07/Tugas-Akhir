@@ -1,0 +1,21 @@
+1. Santri 
+
+NIK * (ada pilihan belum punya nik)
+NAMA *
+TEMPAT LAHIR *
+TANGGAL LAHIR *
+TANGGAL MASUK *
+TINGKAT KELAS * (Dropdown Kelas 1-12, Kelompok A & B, Tidak Punya Kelompok)
+KEWARGANEGARAAN *
+NISN * (ada pilihan belum punya nisn) 
+JENIS KELAMIN * (Laki-laki dan Perempuan)
+AGAMA *
+NO HANDPHONE * (ada pilihan tidak mempunyai nomor handphone)
+
+KETERANGAN ORANG TUA SANTRI
+NAMA AYAH KANDUNG *
+STATUS * (Masih Hidup, Sudah Meninggal, dan Tidak Diketahui)
+NAMA IBU KANDUNG *
+STATUS * (Masih Hidup, Sudah Meninggal, dan Tidak Diketahui)
+WALI (Sama dengan Ayah Kandung, Sama dengan Ibu Kandung, Lainnya)
+jika memilih Lainnya maka ada pilihan NAMA LENGKAP WALI

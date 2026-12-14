@@ -5,6 +5,7 @@ export const ALLOWED_IMAGE_MIME_TYPES = new Set([
   'image/jpeg',
   'image/png',
   'image/webp',
+  'application/pdf',
 ]);
 
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
@@ -125,19 +126,19 @@ export function validateGeminiPayload(body: unknown): PayloadValidationResult {
       ) {
         return {
           valid: false,
-          error: 'Tipe gambar tidak diizinkan. Gunakan JPEG, PNG, atau WebP.',
+          error: 'Tipe berkas tidak diizinkan. Gunakan JPEG, PNG, WebP, atau PDF.',
         };
       }
       if (typeof inline.data !== 'string' || inline.data.length === 0) {
-        return { valid: false, error: 'Data base64 gambar tidak boleh kosong.' };
+        return { valid: false, error: 'Data base64 berkas tidak boleh kosong.' };
       }
       if (inline.data.length % 4 !== 0 || !BASE64_REGEX.test(inline.data)) {
-        return { valid: false, error: 'Data gambar bukan base64 yang valid.' };
+        return { valid: false, error: 'Data berkas bukan base64 yang valid.' };
       }
       if (estimateBase64Bytes(inline.data) > MAX_IMAGE_BYTES) {
         return {
           valid: false,
-          error: 'Ukuran gambar melebihi batas maksimum 5 MB.',
+          error: 'Ukuran berkas melebihi batas maksimum 5 MB.',
         };
       }
       imageCount += 1;
@@ -297,7 +298,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
   }
 
   const model = resolveGeminiModel(process.env.GEMINI_MODEL);
-  const timeoutMs = Number(process.env.GEMINI_TIMEOUT_MS) || 45000;
+  const timeoutMs = Number(process.env.GEMINI_TIMEOUT_MS) || 120000;
 
   const ai = new GoogleGenAI({
     apiKey,

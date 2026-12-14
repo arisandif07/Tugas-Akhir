@@ -197,7 +197,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
   }
 
   if (action === 'submit_kuisioner') {
-    const { respondenNama, lembagaNama, peran, skor, saran } = record;
+    const { respondenNama, lembagaNama, peran, device, skor, saran } = record;
     if (
       !isNonEmptyString(respondenNama) ||
       !isNonEmptyString(lembagaNama) ||
@@ -226,6 +226,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
         respondenNama: respondenNama.trim(),
         lembagaNama: lembagaNama.trim(),
         peran: peran.trim(),
+        device: typeof device === 'string' ? device.trim().slice(0, 60) : '',
         skor: numericScores,
         skorSus,
         saran: typeof saran === 'string' ? saran.trim().slice(0, 1000) : '',

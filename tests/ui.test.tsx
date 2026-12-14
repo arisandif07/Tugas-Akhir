@@ -17,6 +17,25 @@ import {
 } from '../src/lib/storage';
 import type { SuratPengajuan } from '../src/types';
 
+async function openSidebarAndSelect(
+  user: ReturnType<typeof userEvent.setup>,
+  groupRegex: RegExp | null,
+  itemRegex: RegExp
+) {
+  const sidebar = screen.queryByRole('complementary', { name: /menu samping ruang kerja/i });
+  if (!sidebar) {
+    await user.click(screen.getByRole('button', { name: /tampilkan menu kiri/i }));
+  }
+  const aside = screen.getByRole('complementary', { name: /menu samping ruang kerja/i });
+  if (groupRegex) {
+    const groupBtn = within(aside).getByRole('button', { name: groupRegex });
+    if (groupBtn.getAttribute('aria-expanded') !== 'true') {
+      await user.click(groupBtn);
+    }
+  }
+  await user.click(within(aside).getByRole('button', { name: itemRegex }));
+}
+
 describe('Alur UI & Aksesibilitas', () => {
   it('tombol menu seluler memiliki aria-label dan memperbarui aria-expanded saat diklik', async () => {
     const user = userEvent.setup();
@@ -385,18 +404,27 @@ describe('Alur UI & Aksesibilitas', () => {
 
     render(<App initialRoute="operator" />);
 
-    // Cek menu samping baru & pastikan tombol Unduh Excel di header atas sudah dihilangkan
-    expect(screen.getByRole('button', { name: /mudir \/ pimpinan/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /data sarana prasarana/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /rombongan belajar/i })).toBeInTheDocument();
+    // Sidebar dan submenu harus tersembunyi saat pertama kali dimuat
+    expect(screen.queryByRole('complementary', { name: /menu samping ruang kerja/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /tampilkan menu kiri/i })).toHaveAttribute('aria-expanded', 'false');
+
     const headerBanner = screen.getByRole('banner');
     expect(within(headerBanner).queryByRole('button', { name: /unduh excel/i })).not.toBeInTheDocument();
 
     // Cek tombol Unduh Excel berada di atas daftar pada tab dashboard Data Santri (atau Rombel/Ustadz)
     expect(screen.getByRole('button', { name: /unduh excel/i })).toBeInTheDocument();
 
-    // Buka Profil Lembaga dan cek dropdown wilayah se-Indonesia & form unggah logo lembaga
-    await user.click(screen.getByRole('button', { name: /profil lembaga/i }));
+    // Buka sidebar dan pastikan seluruh kelompok submenu awalnya tertutup (collapsed)
+    await user.click(screen.getByRole('button', { name: /tampilkan menu kiri/i }));
+    const aside = screen.getByRole('complementary', { name: /menu samping ruang kerja/i });
+    expect(within(aside).getByRole('button', { name: /^kelembagaan$/i })).toHaveAttribute('aria-expanded', 'false');
+    expect(within(aside).getByRole('button', { name: /^sarana prasarana$/i })).toHaveAttribute('aria-expanded', 'false');
+    expect(within(aside).getByRole('button', { name: /^ustadz$/i })).toHaveAttribute('aria-expanded', 'false');
+    expect(within(aside).queryByRole('button', { name: /mudir \/ pimpinan/i })).not.toBeInTheDocument();
+    expect(within(aside).queryByRole('button', { name: /data sarana prasarana/i })).not.toBeInTheDocument();
+
+    // Buka Kelembagaan -> Profil Lembaga dan cek dropdown wilayah se-Indonesia & form unggah logo lembaga
+    await openSidebarAndSelect(user, /^kelembagaan$/i, /profil lembaga/i);
     await waitFor(() => {
       expect(screen.getByLabelText(/desa \/ kelurahan/i).tagName).toBe('SELECT');
     });
@@ -406,11 +434,11 @@ describe('Alur UI & Aksesibilitas', () => {
     expect(screen.getByLabelText(/logo lembaga/i)).toBeInTheDocument();
 
     // Buka menu Mudir / Pimpinan
-    await user.click(screen.getByRole('button', { name: /mudir \/ pimpinan/i }));
+    await openSidebarAndSelect(user, /^kelembagaan$/i, /mudir \/ pimpinan/i);
     expect(screen.getByRole('heading', { name: /data mudir \/ pimpinan lembaga/i })).toBeInTheDocument();
 
     // Buka menu Sarana Prasarana
-    await user.click(screen.getByRole('button', { name: /data sarana prasarana/i }));
+    await openSidebarAndSelect(user, /^sarana prasarana$/i, /data sarana prasarana/i);
     expect(screen.getByRole('heading', { name: /lahan, gedung & utilitas pendukung/i })).toBeInTheDocument();
 
     // Pastikan tidak ada tombol verifikasi / cek QR di dalam ruang kerja role
@@ -419,7 +447,7 @@ describe('Alur UI & Aksesibilitas', () => {
     expect(screen.queryByRole('button', { name: /cek surat/i })).not.toBeInTheDocument();
 
     // Buka menu Rombongan Belajar
-    await user.click(screen.getByRole('button', { name: /rombongan belajar/i }));
+    await openSidebarAndSelect(user, /^ustadz$/i, /rombongan belajar/i);
     expect(screen.getByRole('heading', { name: /rombongan belajar \(rombel\)/i })).toBeInTheDocument();
   });
 
@@ -470,7 +498,7 @@ describe('Alur UI & Aksesibilitas', () => {
     ).toBeInTheDocument();
   });
 
-  it('menampilkan kuesioner System Usability Scale (SUS) 10 pernyataan dan menghitung skor SUS otomatis', async () => {
+  it('menampilkan kuesioner System Usability Scale (SUS) 10 pernyataan beserta pilihan perangkat dan menghitung skor SUS otomatis', async () => {
     const user = userEvent.setup();
     saveAuthSession({
       token: 'tok-op-sus',
@@ -479,18 +507,28 @@ describe('Alur UI & Aksesibilitas', () => {
       expiresAt: Date.now() + 60_000,
     });
 
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(JSON.stringify({ ok: true, skorSus: 82.5 }), { status: 200 })
     );
 
     render(<App initialRoute="operator" />);
-    await user.click(screen.getByRole('button', { name: /kuesioner evaluasi/i }));
+    await openSidebarAndSelect(user, /^evaluasi$/i, /kuesioner evaluasi/i);
     expect(
       screen.getByRole('heading', { name: /kuesioner system usability scale \(sus\)/i })
     ).toBeInTheDocument();
 
-    const groups = screen.getAllByRole('radiogroup');
+    const deviceGroup = screen.getByRole('radiogroup', { name: /perangkat yang digunakan/i });
+    expect(within(deviceGroup).getByRole('radio', { name: /ponsel android/i })).toBeInTheDocument();
+    expect(within(deviceGroup).getByRole('radio', { name: /iphone/i })).toBeInTheDocument();
+    expect(within(deviceGroup).getByRole('radio', { name: /laptop\/pc/i })).toBeInTheDocument();
+    expect(within(deviceGroup).getByRole('radio', { name: /tablet/i })).toBeInTheDocument();
+
+    const groups = screen
+      .getAllByRole('radiogroup')
+      .filter((el) => /^\d+\./.test(el.getAttribute('aria-label') || ''));
     expect(groups).toHaveLength(10);
+    expect(screen.queryByText(/pernyataan ganjil/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/pernyataan genap/i)).not.toBeInTheDocument();
 
     const sampleScores = [5, 2, 4, 2, 5, 1, 4, 2, 4, 2];
     for (let i = 0; i < 10; i++) {
@@ -501,12 +539,58 @@ describe('Alur UI & Aksesibilitas', () => {
     expect(screen.getByText('82.5')).toBeInTheDocument();
     expect(screen.getByText(/acceptable · grade b/i)).toBeInTheDocument();
 
+    // Submit tanpa memilih perangkat harus memunculkan pesan validasi
     await user.click(screen.getByRole('button', { name: /hitung & kirim kuesioner sus/i }));
-    await waitFor(() => {
-      expect(
-        screen.getByRole('heading', { name: /hasil evaluasi system usability scale \(sus\)/i })
-      ).toBeInTheDocument();
+    expect(
+      screen.getByText(/harap pilih perangkat \(device\) yang anda gunakan/i)
+    ).toBeInTheDocument();
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    // Pilih perangkat lalu kirim ulang
+    await user.click(within(deviceGroup).getByRole('radio', { name: /ponsel android/i }));
+    await user.click(screen.getByRole('button', { name: /hitung & kirim kuesioner sus/i }));
+    const resultHeading = await screen.findByRole('heading', {
+      name: /hasil evaluasi system usability scale \(sus\)/i,
     });
+    const resultSection = resultHeading.closest('section') as HTMLElement;
+    expect(within(resultSection).getByText(/perangkat: ponsel android/i)).toBeInTheDocument();
+
+    const gasCall = fetchSpy.mock.calls.find(([url]) => String(url).includes('/api/gas'));
+    expect(gasCall).toBeDefined();
+    expect(JSON.parse(String(gasCall?.[1]?.body))).toMatchObject({
+      action: 'submit_kuisioner',
+      device: 'Ponsel Android',
+    });
+  });
+
+  it('menjadikan sidebar menu samping sebagai drawer yang dapat dibuka-tutup pada layar seluler', async () => {
+    const user = userEvent.setup();
+    const originalWidth = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', { writable: true, configurable: true, value: 390 });
+
+    try {
+      saveAuthSession({
+        token: 'tok-op-mobile',
+        role: 'operator',
+        username: 'Operator LPQ',
+        expiresAt: Date.now() + 60_000,
+      });
+
+      render(<App initialRoute="operator" />);
+      expect(screen.queryByRole('complementary', { name: /menu samping ruang kerja/i })).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: /tampilkan menu kiri/i }));
+      expect(screen.getByRole('complementary', { name: /menu samping ruang kerja/i })).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: /tutup menu samping/i }));
+      expect(screen.queryByRole('complementary', { name: /menu samping ruang kerja/i })).not.toBeInTheDocument();
+    } finally {
+      Object.defineProperty(window, 'innerWidth', {
+        writable: true,
+        configurable: true,
+        value: originalWidth,
+      });
+    }
   });
 
   it('menu santri dan ustadz menampilkan tombol input Manual & OCR serta daftar dengan Unduh Excel di atasnya, dan surat hanya PDF dengan kop lembaga', async () => {
@@ -623,10 +707,10 @@ describe('Alur UI & Aksesibilitas', () => {
     render(<App initialRoute="operator" />);
 
     // 1. Menu Santri: tombol Input Data Manual & Input Data OCR, form tersembunyi awal, daftar & tombol Excel tampil
-    await user.click(screen.getByRole('button', { name: /daftar & entri santri/i }));
+    await openSidebarAndSelect(user, /^santri\b/i, /daftar & entri santri/i);
     expect(screen.getByRole('button', { name: /input data manual/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /input data ocr/i })).toBeInTheDocument();
-    expect(screen.queryByLabelText(/nik anak \/ santri/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/^nik\b/i)).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /daftar santri terdaftar \(1\)/i })).toBeInTheDocument();
     expect(screen.getByText('Ahmad Fauzan')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /unduh excel \(\.xlsx\)/i })).toBeInTheDocument();
@@ -641,7 +725,7 @@ describe('Alur UI & Aksesibilitas', () => {
     expect(screen.getByRole('button', { name: /mulai pindai ai/i })).toBeInTheDocument();
 
     // 2. Menu Ustadz: tombol Input Data Manual & Input Data OCR + daftar + tombol Excel
-    await user.click(screen.getByRole('button', { name: /daftar & entri ustadz/i }));
+    await openSidebarAndSelect(user, /^ustadz\b/i, /daftar & entri ustadz/i);
     expect(screen.getByRole('button', { name: /input data manual/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /input data ocr/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /daftar ustadz terdaftar \(1\)/i })).toBeInTheDocument();
@@ -656,7 +740,7 @@ describe('Alur UI & Aksesibilitas', () => {
     expect(screen.getByRole('heading', { name: /formulir entri ustadz — mode input manual/i })).toBeInTheDocument();
 
     // 3. Menu Arsip & Unduh Surat (PDF): tidak ada tombol Unduh Excel, hanya PDF & Pratinjau
-    await user.click(screen.getByRole('button', { name: /arsip & cetak a4/i }));
+    await openSidebarAndSelect(user, /^layanan surat\b/i, /arsip & cetak a4/i);
     expect(screen.queryByRole('button', { name: /unduh excel/i })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /unduh pdf/i })).toBeInTheDocument();
 
@@ -715,7 +799,7 @@ describe('Alur UI & Aksesibilitas', () => {
     render(<App initialRoute="operator" />);
     expect(screen.getByText('[LPQ] d')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /profil lembaga/i }));
+    await openSidebarAndSelect(user, /^kelembagaan$/i, /profil lembaga/i);
     const lembagaInput = screen.getByLabelText(/nama lembaga \(lpq\/tpq\)/i);
     await user.clear(lembagaInput);
     await user.type(lembagaInput, 'TPQ Al-Hidayah Klareyan');
@@ -789,7 +873,7 @@ describe('Alur UI & Aksesibilitas', () => {
     ]);
 
     render(<App initialRoute="operator" />);
-    await user.click(screen.getByRole('button', { name: /arsip & cetak a4/i }));
+    await openSidebarAndSelect(user, /^layanan surat\b/i, /arsip & cetak a4/i);
     await user.click(screen.getByRole('button', { name: /pratinjau a4/i }));
 
     const dialog = screen.getByRole('dialog');
@@ -976,6 +1060,390 @@ describe('Alur UI & Aksesibilitas', () => {
     const savedSurat = JSON.parse(localStorage.getItem('badko_surat_pengajuan_v1') || '[]');
     expect(savedSurat[0].ttdDataUrl).toMatch(/^data:image\/png;base64,/);
   });
+
+  it('login PIN langsung pada rute kepala_tpq mengganti header publik dengan satu shell ruang kerja penuh', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          ok: true,
+          token: 'kepala-tpq-direct.sig',
+          role: 'kepala_tpq',
+          expiresAt: Date.now() + 3600_000,
+        }),
+        { status: 200 }
+      )
+    );
+
+    render(<App initialRoute="kepala_tpq" />);
+    expect(screen.getAllByRole('banner')).toHaveLength(1);
+    expect(screen.getByRole('link', { name: /halaman masuk/i })).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(/masukkan pin kepala tpq/i), '778899');
+    await user.click(screen.getByRole('button', { name: /^masuk$/i }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /persetujuan surat menyurat kepala tpq/i })).toBeInTheDocument();
+    });
+    expect(screen.getAllByRole('banner')).toHaveLength(1);
+    expect(screen.queryByRole('link', { name: /halaman masuk/i })).not.toBeInTheDocument();
+  });
+
+  it('entri santri mendukung opsi Belum punya NIK, Belum punya NISN, Tidak punya HP, dropdown Tingkat Kelas, dan Wali Lainnya', async () => {
+    const user = userEvent.setup();
+    saveAuthSession({
+      token: 'tok-op-santri-new',
+      role: 'operator',
+      username: 'Operator LPQ',
+      expiresAt: Date.now() + 60_000,
+    });
+
+    saveProfilLembaga({
+      pengujiNama: 'Budi Santoso',
+      jabatan: 'Operator LPQ',
+      lembagaNama: 'TPQ Al-Ikhlas',
+      nspq: '411233270111',
+      logoDataUrl: '',
+      alamatLembaga: 'Jl. Pemuda No. 1',
+      desa: 'KLAREYAN',
+      kecamatan: 'PETARUKAN',
+      kabupaten: 'KABUPATEN PEMALANG',
+      provinsi: 'JAWA TENGAH',
+      rt: '01',
+      rw: '01',
+      kodePos: '52362',
+      nomorHp: '081234567890',
+    });
+
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ ok: true }), { status: 200 })
+    );
+
+    render(<App initialRoute="operator" />);
+    await openSidebarAndSelect(user, /^santri\b/i, /daftar & entri santri/i);
+    await user.click(screen.getByRole('button', { name: /input data manual/i }));
+
+    // Verifikasi opsi dropdown Tingkat Kelas mencakup Kelas 1-12, Kelompok A & B, Tidak Punya Kelompok
+    const tingkatSelect = screen.getByLabelText(/tingkat kelas/i) as HTMLSelectElement;
+    const optionTexts = Array.from(tingkatSelect.options).map((o) => o.text);
+    expect(optionTexts).toContain('Kelas 1');
+    expect(optionTexts).toContain('Kelas 12');
+    expect(optionTexts).toContain('Kelompok A');
+    expect(optionTexts).toContain('Kelompok B');
+    expect(optionTexts).toContain('Tidak Punya Kelompok');
+
+    // Aktifkan ketiga checkbox opsi "belum/tidak punya"
+    await user.click(screen.getByLabelText(/belum punya nik/i));
+    expect(screen.getByLabelText(/^nik\b/i)).toBeDisabled();
+
+    await user.click(screen.getByLabelText(/belum punya nisn/i));
+    expect(screen.getByLabelText(/^nisn\b/i)).toBeDisabled();
+
+    await user.click(screen.getByLabelText(/tidak mempunyai nomor handphone/i));
+    expect(screen.getByLabelText(/^no handphone\b/i)).toBeDisabled();
+
+    // Isi field identitas santri wajib lainnya
+    await user.type(screen.getByLabelText(/^nama \*/i), 'Zainab Azzahra');
+    await user.type(screen.getByLabelText(/tempat lahir/i), 'Pemalang');
+    await user.type(screen.getByLabelText(/tanggal lahir/i), '2016-04-10');
+    await user.type(screen.getByLabelText(/tanggal masuk/i), '2025-07-15');
+    await user.selectOptions(tingkatSelect, 'Kelompok A');
+    await user.click(screen.getByRole('radio', { name: 'Perempuan' }));
+
+    // Keterangan Orang Tua Santri & Wali Lainnya
+    await user.type(screen.getByLabelText(/nama ayah kandung/i), 'H. Abdullah');
+    await user.selectOptions(screen.getByLabelText(/status ayah/i), 'Masih Hidup');
+    await user.type(screen.getByLabelText(/nama ibu kandung/i), 'Hj. Aminah');
+    await user.selectOptions(screen.getByLabelText(/status ibu/i), 'Sudah Meninggal');
+
+    expect(screen.queryByLabelText(/nama lengkap wali/i)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'Lainnya' }));
+    await user.type(screen.getByLabelText(/nama lengkap wali/i), 'Kakek Sulaiman');
+
+    await user.click(screen.getByRole('button', { name: /simpan data santri/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/data santri "zainab azzahra" berhasil disimpan/i)).toBeInTheDocument();
+    });
+
+    const saved = JSON.parse(localStorage.getItem('badko_santri_records_v1') || '[]');
+    expect(saved).toHaveLength(1);
+    expect(saved[0].belumPunyaNik).toBe(true);
+    expect(saved[0].belumPunyaNisn).toBe(true);
+    expect(saved[0].tidakPunyaNoHp).toBe(true);
+    expect(saved[0].tingkatKelas).toBe('Kelompok A');
+    expect(saved[0].waliTipe).toBe('Lainnya');
+    expect(saved[0].waliNama).toBe('Kakek Sulaiman');
+    expect(saved[0].ayah.status).toBe('Masih Hidup');
+    expect(saved[0].ibu.status).toBe('Sudah Meninggal');
+  }, 15000);
+
+  it('entri ustadz menampilkan 4 bagian EMIS lengkap, memvalidasi file SK max 2MB PDF/JPG/PNG, dan menyimpan data ustadz', async () => {
+    const user = userEvent.setup();
+    saveAuthSession({
+      token: 'tok-op-ustadz-new',
+      role: 'operator',
+      username: 'Operator LPQ',
+      expiresAt: Date.now() + 60_000,
+    });
+
+    saveProfilLembaga({
+      pengujiNama: 'Budi Santoso',
+      jabatan: 'Operator LPQ',
+      lembagaNama: 'TPQ Al-Ikhlas',
+      nspq: '411233270111',
+      logoDataUrl: '',
+      alamatLembaga: 'Jl. Pemuda No. 1',
+      desa: 'KLAREYAN',
+      kecamatan: 'PETARUKAN',
+      kabupaten: 'KABUPATEN PEMALANG',
+      provinsi: 'JAWA TENGAH',
+      rt: '01',
+      rw: '01',
+      kodePos: '52362',
+      nomorHp: '081234567890',
+    });
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input instanceof Request ? input.url : String(input);
+      if (url.includes('provinces') || url.includes('provinsi')) {
+        return new Response(JSON.stringify([{ id: '33', name: 'JAWA TENGAH' }]), { status: 200 });
+      }
+      if (url.includes('regencies') || url.includes('kabupaten')) {
+        return new Response(JSON.stringify([{ id: '3327', name: 'KABUPATEN PEMALANG' }]), { status: 200 });
+      }
+      if (url.includes('districts') || url.includes('kecamatan')) {
+        return new Response(JSON.stringify([{ id: '3327090', name: 'PETARUKAN' }]), { status: 200 });
+      }
+      if (url.includes('villages') || url.includes('kelurahan')) {
+        return new Response(JSON.stringify([{ id: '3327090001', name: 'KLAREYAN' }]), { status: 200 });
+      }
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    });
+
+    render(<App initialRoute="operator" />);
+    await openSidebarAndSelect(user, /^ustadz\b/i, /daftar & entri ustadz/i);
+    await user.click(screen.getByRole('button', { name: /input data manual/i }));
+
+    // Pastikan 4 bagian utama tampil
+    expect(screen.getByRole('heading', { name: /^data diri$/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^informasi tempat tinggal$/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /informasi keluarga/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^penugasan$/i })).toBeInTheDocument();
+
+    // DATA DIRI
+    await user.type(screen.getByLabelText(/^gelar depan$/i), 'Ust.');
+    await user.type(screen.getByLabelText(/^nama lengkap \*/i), 'Fadhilah Nur Ilmi');
+    await user.type(screen.getByLabelText(/^gelar belakang$/i), 'S.Pd');
+    await user.click(screen.getByRole('radio', { name: 'Non PNS' }));
+    await user.type(screen.getByLabelText(/^nik \*/i), '3327092901030001');
+    await user.type(screen.getByLabelText(/^no handphone \*/i), '6282372377723');
+    await user.selectOptions(screen.getByLabelText(/^pendidikan terakhir \*/i), 'D4 / S1');
+    await user.type(screen.getByLabelText(/^prodi terakhir \*/i), 'Pendidikan Agama Islam');
+    await user.type(screen.getByLabelText(/^tanggal ijazah \*/i), '2024-08-20');
+
+    // INFORMASI TEMPAT TINGGAL
+    await user.selectOptions(screen.getByLabelText(/^status tempat tinggal \*/i), 'Milik Sendiri');
+    await waitFor(() => {
+      expect(screen.getByRole('option', { name: 'JAWA TENGAH' })).toBeInTheDocument();
+    });
+    await user.selectOptions(screen.getByLabelText(/provinsi/i), '33');
+    await waitFor(() => {
+      expect(screen.getByRole('option', { name: 'KABUPATEN PEMALANG' })).toBeInTheDocument();
+    });
+    await user.selectOptions(screen.getByLabelText(/kabupaten \/ kota/i), '3327');
+    await waitFor(() => {
+      expect(screen.getByRole('option', { name: 'PETARUKAN' })).toBeInTheDocument();
+    });
+    await user.selectOptions(screen.getByLabelText(/kecamatan/i), '3327090');
+    await waitFor(() => {
+      expect(screen.getByRole('option', { name: 'KLAREYAN' })).toBeInTheDocument();
+    });
+    await user.selectOptions(screen.getByLabelText(/kelurahan \/ desa/i), '3327090001');
+    await user.type(screen.getByLabelText(/^alamat \*/i), 'Jl. Masjid No. 12');
+    await user.type(screen.getByLabelText(/^kode pos \*/i), '52362');
+    await user.selectOptions(screen.getByLabelText(/^transportasi ke pontren \*/i), 'Sepeda Motor');
+    await user.selectOptions(screen.getByLabelText(/^jarak tempat tinggal-pontren \*/i), '1 - 3 km');
+    await user.selectOptions(screen.getByLabelText(/^waktu tempuh \*/i), '10 - 30 Menit');
+
+    // INFORMASI KELUARGA
+    await user.type(screen.getByLabelText(/^nama ibu kandung \*/i), 'Siti Rahmah');
+    await user.click(screen.getByRole('radio', { name: 'Belum Kawin' }));
+
+    // PENUGASAN
+    await user.type(screen.getByLabelText(/^tanggal efektif \*/i), '2025-01-05');
+    await user.selectOptions(screen.getByLabelText(/^status penugasan \*/i), 'Aktif Mengajar');
+    await user.selectOptions(screen.getByLabelText(/^instansi yang mengeluarkan sk \*/i), 'Kepala TPQ / LPQ');
+    await user.type(screen.getByLabelText(/^no\. sk \*/i), 'SK/01/TPQ/2025');
+    await user.type(screen.getByLabelText(/^tanggal sk \*/i), '2025-01-02');
+    await user.selectOptions(screen.getByLabelText(/^jenis sk \*/i), 'SK Pengangkatan Ustadz Tetap');
+
+    // Validasi ukuran > 2MB pada Upload File SK ditolak
+    const skInput = screen.getByLabelText(/upload file sk/i);
+    const oversizedBytes = new Uint8Array(2 * 1024 * 1024 + 10);
+    const oversizedFile = new File([oversizedBytes], 'sk-besar.pdf', { type: 'application/pdf' });
+    await user.upload(skInput, oversizedFile);
+    expect(screen.getByText(/ukuran file sk maksimal 2 mb/i)).toBeInTheDocument();
+
+    // Unggah file PDF valid <= 2MB
+    const validPdf = new File(['%PDF-1.4 test'], 'sk-resmi.pdf', { type: 'application/pdf' });
+    await user.upload(skInput, validPdf);
+    await waitFor(() => {
+      expect(screen.getByText('sk-resmi.pdf')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /^simpan$/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/data ustadz "fadhilah nur ilmi" berhasil disimpan/i)).toBeInTheDocument();
+    });
+
+    const saved = JSON.parse(localStorage.getItem('badko_ustadz_records_v1') || '[]');
+    expect(saved).toHaveLength(1);
+    expect(saved[0].statusKepegawaian).toBe('Non PNS');
+    expect(saved[0].pendidikanTerakhir).toBe('D4 / S1');
+    expect(saved[0].prodiTerakhir).toBe('Pendidikan Agama Islam');
+    expect(saved[0].statusTempatTinggal).toBe('Milik Sendiri');
+    expect(saved[0].penugasan.noSk).toBe('SK/01/TPQ/2025');
+    expect(saved[0].penugasan.fileSkName).toBe('sk-resmi.pdf');
+  }, 25000);
+
+  it('operator dapat mengunduh formulir PDF dan memindai file PDF selain KTP/KK pada entri Santri maupun Ustadz', async () => {
+    const user = userEvent.setup();
+    saveAuthSession({
+      token: 'tok-op-pdf-ocr',
+      role: 'operator',
+      username: 'Operator LPQ',
+      expiresAt: Date.now() + 60_000,
+    });
+
+    saveProfilLembaga({
+      pengujiNama: 'Budi Santoso',
+      jabatan: 'Operator LPQ',
+      lembagaNama: 'TPQ Al-Ikhlas',
+      nspq: '411233270111',
+      logoDataUrl: '',
+      alamatLembaga: 'Jl. Pemuda No. 1',
+      desa: 'KLAREYAN',
+      kecamatan: 'PETARUKAN',
+      kabupaten: 'KABUPATEN PEMALANG',
+      provinsi: 'JAWA TENGAH',
+      rt: '01',
+      rw: '01',
+      kodePos: '52362',
+      nomorHp: '081234567890',
+    });
+
+    const geminiBodies: Array<{ inlineMime: string; inlineData: string }> = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = typeof input === 'string' ? input : input instanceof Request ? input.url : String(input);
+      if (url.includes('/api/gemini')) {
+        const parsed = JSON.parse(String(init?.body || '{}')) as {
+          contents?: Array<{ parts?: Array<{ text?: string; inlineData?: { mimeType: string; data: string } }> }>;
+        };
+        const inline = parsed.contents?.[0]?.parts?.find((p) => 'inlineData' in p)?.inlineData;
+        if (inline) {
+          geminiBodies.push({ inlineMime: inline.mimeType, inlineData: inline.data });
+        }
+        const promptText = parsed.contents?.[0]?.parts?.find((p) => 'text' in p)?.text || '';
+        if (promptText.includes('biodata santri')) {
+          return new Response(
+            JSON.stringify({
+              ok: true,
+              data: {
+                nik: '3327091205160003',
+                nama: 'Ahmad Zidan Al-Farizi',
+                tempatLahir: 'Pemalang',
+                tglLahir: '12/05/2016',
+                tanggalMasuk: '14/07/2025',
+                tingkatKelas: 'Kelas 3',
+                kewarganegaraan: 'WNI',
+                nisn: '0164428192',
+                jenisKelamin: 'Laki-laki',
+                agama: 'Islam',
+                noHp: '081326551109',
+                ayahNama: 'H. Muhammad Fauzan',
+                statusAyah: 'Masih Hidup',
+                ibuNama: 'Hj. Siti Khodijah',
+                statusIbu: 'Masih Hidup',
+                waliTipe: 'Ayah Kandung',
+              },
+            }),
+            { status: 200 }
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            data: {
+              gelarDepan: 'Ust.',
+              nama: 'Fadhilah Nur Ilmi',
+              statusKepegawaian: 'Non PNS',
+              nik: '3327092901030001',
+              noHp: '6282372377723',
+              jenisKelamin: 'Perempuan',
+              agama: 'Islam',
+              pendidikanTerakhir: 'D4 / S1',
+              prodiTerakhir: 'Pendidikan Agama Islam',
+              tanggalIjazah: '20/08/2024',
+              statusTempatTinggal: 'Milik Sendiri',
+              ibuNama: 'Siti Rahmah',
+              statusPerkawinan: 'Belum Kawin',
+              noSk: 'SK/014/TPQ-PTR/I/2025',
+            },
+          }),
+          { status: 200 }
+        );
+      }
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    });
+
+    render(<App initialRoute="operator" />);
+
+    // 1. OCR PDF Santri tanpa KTP/KK
+    await openSidebarAndSelect(user, /^santri\b/i, /daftar & entri santri/i);
+    await user.click(screen.getByRole('button', { name: /input data ocr/i }));
+    expect(screen.getByRole('button', { name: /unduh formulir pdf/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /unduh contoh pdf terisi/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /scan formulir pdf \/ dokumen lain/i }));
+    const santriDocInput = screen.getByLabelText(/pilih file pdf atau gambar formulir santri/i);
+    const santriPdf = new File(['%PDF-1.4 santri form'], 'formulir-santri.pdf', {
+      type: 'application/pdf',
+    });
+    await user.upload(santriDocInput, santriPdf);
+    expect(screen.getByText('formulir-santri.pdf')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /pindai dokumen pdf/i }));
+    await waitFor(() => {
+      expect(screen.getByDisplayValue('Ahmad Zidan Al-Farizi')).toBeInTheDocument();
+    });
+    expect((screen.getByLabelText(/tingkat kelas/i) as HTMLSelectElement).value).toBe('Kelas 3');
+    expect(geminiBodies[0]?.inlineMime).toBe('application/pdf');
+
+    // 2. OCR PDF Ustadz tanpa KTP/KK
+    await openSidebarAndSelect(user, /^ustadz\b/i, /daftar & entri ustadz/i);
+    await user.click(screen.getByRole('button', { name: /input data ocr/i }));
+    expect(screen.getByRole('button', { name: /unduh formulir pdf/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /unduh contoh pdf terisi/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /scan formulir pdf \/ sk \/ ijazah/i }));
+    const ustadzDocInput = screen.getByLabelText(/pilih file pdf atau gambar dokumen ustadz/i);
+    const ustadzPdf = new File(['%PDF-1.4 ustadz form'], 'formulir-ustadz.pdf', {
+      type: 'application/pdf',
+    });
+    await user.upload(ustadzDocInput, ustadzPdf);
+    expect(screen.getByText('formulir-ustadz.pdf')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /pindai dokumen pdf/i }));
+    await waitFor(() => {
+      expect(screen.getByDisplayValue('Fadhilah Nur Ilmi')).toBeInTheDocument();
+    });
+    expect(screen.getByDisplayValue('SK/014/TPQ-PTR/I/2025')).toBeInTheDocument();
+    expect(geminiBodies[1]?.inlineMime).toBe('application/pdf');
+  }, 20000);
 });
+
+
 
 

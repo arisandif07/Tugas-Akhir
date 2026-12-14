@@ -5,8 +5,8 @@ import {
   CheckCircle2,
   Download,
   FileSpreadsheet,
+  Play,
   RefreshCw,
-  Sparkles,
 } from 'lucide-react';
 import { calculateEfficiencyPercent, compareExtraction, type AccuracyReport } from '../lib/accuracy';
 import {
@@ -80,10 +80,12 @@ const DUMMY_SAMPLES: Record<TestDocType, string> = {
 };
 
 interface AdminWorkspaceProps {
+  onAuthenticated?: () => void;
   onLogout?: () => void;
 }
 
 export const AdminWorkspace: React.FC<AdminWorkspaceProps> = ({
+  onAuthenticated,
   onLogout,
 }) => {
   const [session, setSession] = useState<StoredSession | null>(() => loadAuthSession('admin'));
@@ -158,7 +160,10 @@ export const AdminWorkspace: React.FC<AdminWorkspaceProps> = ({
         role="admin"
         title="Masuk Admin Sistem BADKO LPQ"
         description="Masukkan PIN admin untuk mengakses statistik efisiensi waktu entri dan uji akurasi ekstraksi AI."
-        onAuthenticated={(s) => setSession(s)}
+        onAuthenticated={(s) => {
+          setSession(s);
+          onAuthenticated?.();
+        }}
       />
     );
   }
@@ -292,7 +297,7 @@ export const AdminWorkspace: React.FC<AdminWorkspaceProps> = ({
       {/* TAB 1: STATISTIK EFISIENSI */}
       {activeTab === 'statistik' && (
         <div className="space-y-6">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-semibold text-slate-900">
               Perbandingan Kecepatan Entri Manual vs Ekstraksi AI
             </h2>
@@ -325,43 +330,43 @@ export const AdminWorkspace: React.FC<AdminWorkspaceProps> = ({
             </div>
           ) : stats ? (
             <>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="rounded-xl border border-slate-200 bg-white p-5">
-                  <p className="text-xs font-medium text-slate-500">Rerata Entri Manual</p>
-                  <p className="mt-2 font-mono text-2xl font-bold text-slate-900 tabular-nums">
+              <div className="grid grid-cols-1 divide-y divide-stone-200 overflow-hidden rounded-lg border border-stone-200 bg-white sm:grid-cols-2 lg:grid-cols-4 sm:divide-x sm:divide-y-0">
+                <div className="p-5">
+                  <p className="text-xs font-medium text-stone-500">Rerata Entri Manual</p>
+                  <p className="mt-2 font-mono text-2xl font-bold text-stone-900 tabular-nums sm:text-3xl">
                     {stats.manualAvgSeconds.toFixed(1)} dtk
                   </p>
-                  <p className="mt-1 text-xs text-slate-500 tabular-nums">
+                  <p className="mt-1 text-xs text-stone-500 tabular-nums">
                     Dari {stats.manualCount} pencatatan manual
                   </p>
                 </div>
 
-                <div className="rounded-xl border border-slate-200 bg-white p-5">
-                  <p className="text-xs font-medium text-slate-500">Rerata Ekstraksi AI</p>
-                  <p className="mt-2 font-mono text-2xl font-bold text-teal-800 tabular-nums">
+                <div className="p-5">
+                  <p className="text-xs font-medium text-stone-500">Rerata Ekstraksi AI</p>
+                  <p className="mt-2 font-mono text-2xl font-bold text-[#0f442c] tabular-nums sm:text-3xl">
                     {stats.aiAvgSeconds.toFixed(1)} dtk
                   </p>
-                  <p className="mt-1 text-xs text-slate-500 tabular-nums">
+                  <p className="mt-1 text-xs text-stone-500 tabular-nums">
                     Dari {stats.aiCount} pencatatan AI
                   </p>
                 </div>
 
-                <div className="rounded-xl border border-slate-200 bg-white p-5">
-                  <p className="text-xs font-medium text-slate-500">Efisiensi Waktu AI</p>
-                  <p className="mt-2 font-mono text-2xl font-bold text-emerald-700 tabular-nums">
+                <div className="p-5">
+                  <p className="text-xs font-medium text-stone-500">Efisiensi Waktu AI</p>
+                  <p className="mt-2 font-mono text-2xl font-bold text-[#0f442c] tabular-nums sm:text-3xl">
                     {computedEfficiency.toFixed(1)}%
                   </p>
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="mt-1 text-xs text-stone-500">
                     Rumus: (manual − AI) ÷ manual × 100
                   </p>
                 </div>
 
-                <div className="rounded-xl border border-slate-200 bg-white p-5">
-                  <p className="text-xs font-medium text-slate-500">Rata-Rata Skor SUS (0–100)</p>
-                  <p className="mt-2 font-mono text-2xl font-bold text-slate-900 tabular-nums">
+                <div className="p-5">
+                  <p className="text-xs font-medium text-stone-500">Rata-Rata Skor SUS (0–100)</p>
+                  <p className="mt-2 font-mono text-2xl font-bold text-stone-900 tabular-nums sm:text-3xl">
                     {stats.kuisionerAvgScore.toFixed(1)}
                   </p>
-                  <p className="mt-1 text-xs text-slate-500 tabular-nums">
+                  <p className="mt-1 text-xs text-stone-500 tabular-nums">
                     {stats.kuisionerCount > 0
                       ? `${interpretSusScore(stats.kuisionerAvgScore).acceptability} (Grade ${interpretSusScore(stats.kuisionerAvgScore).grade}) · ${stats.kuisionerCount} responden`
                       : 'Belum ada responden SUS'}
@@ -369,7 +374,7 @@ export const AdminWorkspace: React.FC<AdminWorkspaceProps> = ({
                 </div>
               </div>
 
-              <div className="rounded-xl border border-slate-200 bg-white p-6">
+              <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
                 <h3 className="text-base font-semibold text-slate-900">
                   Riwayat Log Eksperimen Terbaru
                 </h3>
@@ -420,7 +425,7 @@ export const AdminWorkspace: React.FC<AdminWorkspaceProps> = ({
       {/* TAB 2: UJI AKURASI EKSTRAKSI */}
       {activeTab === 'akurasi' && (
         <div className="space-y-6">
-          <section className="rounded-xl border border-slate-200 bg-white p-6">
+          <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
               <div>
                 <h2 className="text-lg font-semibold text-slate-900">
@@ -451,7 +456,7 @@ export const AdminWorkspace: React.FC<AdminWorkspaceProps> = ({
             )}
 
             <form onSubmit={handleRunAccuracyTest} className="mt-5 space-y-4">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <div>
                   <label htmlFor="uji-jenis" className="block text-xs font-medium text-slate-700">
                     Jenis Dokumen Uji
@@ -539,9 +544,9 @@ export const AdminWorkspace: React.FC<AdminWorkspaceProps> = ({
                   <button
                     type="submit"
                     disabled={runningTest}
-                    className="inline-flex items-center justify-center gap-2 rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-60 whitespace-nowrap shrink-0"
+                    className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#0f442c] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0a311f] disabled:opacity-60 whitespace-nowrap shrink-0"
                   >
-                    <Sparkles className="h-4 w-4" aria-hidden="true" />
+                    <Play className="h-4 w-4" aria-hidden="true" />
                     {runningTest ? 'Mengekstrak & Membandingkan...' : 'Jalankan Uji Akurasi'}
                   </button>
                 </div>
@@ -550,7 +555,7 @@ export const AdminWorkspace: React.FC<AdminWorkspaceProps> = ({
           </section>
 
           {report && (
-            <section className="rounded-xl border border-slate-200 bg-white p-6">
+            <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
                 <div>
                   <h3 className="text-lg font-semibold text-slate-900">

@@ -102,21 +102,24 @@ export const VerifikasiPage: React.FC<VerifikasiPageProps> = ({ initialId = '' }
   };
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <section className="rounded-xl border border-slate-200 bg-white p-6 sm:p-8">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-50 text-teal-800">
-            <ShieldCheck className="h-6 w-6" aria-hidden="true" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold text-slate-900">
-              Verifikasi Keaslian Dokumen LPQ
-            </h1>
-            <p className="text-sm text-slate-600">
-              Portal pemeriksaan publik BADKO LPQ Kecamatan Petarukan
-            </p>
+    <div className="mx-auto max-w-3xl py-2 sm:py-4">
+      <section className="overflow-hidden rounded-lg border border-stone-200 bg-white">
+        <div className="border-b-2 border-[#b58425] bg-[#0f442c] px-5 py-4 text-white sm:px-8 sm:py-5">
+          <div className="flex items-start gap-3.5 sm:items-center">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-white/10 text-amber-200">
+              <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div>
+              <h1 className="text-lg font-bold text-white sm:text-xl">
+                Verifikasi Keaslian Dokumen LPQ
+              </h1>
+              <p className="text-xs text-emerald-100/90 sm:text-sm">
+                Portal pemeriksaan publik BADKO LPQ Kecamatan Petarukan
+              </p>
+            </div>
           </div>
         </div>
+        <div className="p-5 sm:p-8">
 
         <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-3 sm:flex-row">
           <div className="flex-1">
@@ -129,12 +132,12 @@ export const VerifikasiPage: React.FC<VerifikasiPageProps> = ({ initialId = '' }
               value={inputId}
               onChange={(e) => setInputId(e.target.value)}
               placeholder="Contoh: DOC-LPQ-23456789AB"
-              className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-sm uppercase text-slate-900 focus:border-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-700/20"
+              className="w-full rounded-lg border border-stone-300 bg-white px-3.5 py-2.5 font-mono text-sm uppercase text-stone-900 focus:border-[#0f442c] focus:outline-none focus:ring-2 focus:ring-[#0f442c]/20"
             />
           </div>
           <button
             type="submit"
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-medium text-white hover:bg-teal-800 whitespace-nowrap shrink-0"
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#0f442c] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0a311f] whitespace-nowrap shrink-0"
           >
             <Search className="h-4 w-4" aria-hidden="true" />
             Periksa Dokumen
@@ -144,7 +147,7 @@ export const VerifikasiPage: React.FC<VerifikasiPageProps> = ({ initialId = '' }
         {/* Hasil Verifikasi */}
         <div className="mt-6">
           {state.kind === 'loading' && (
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-5 text-sm text-slate-600">
+            <div className="border-t border-slate-200 pt-5 text-sm text-slate-600">
               Memeriksa keabsahan dokumen pada server BADKO LPQ...
             </div>
           )}
@@ -153,7 +156,7 @@ export const VerifikasiPage: React.FC<VerifikasiPageProps> = ({ initialId = '' }
             <div
               role="region"
               aria-label="Hasil verifikasi dokumen"
-              className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-5"
+              className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-5"
             >
               <div className="flex items-center gap-2.5 text-emerald-900">
                 <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
@@ -163,7 +166,7 @@ export const VerifikasiPage: React.FC<VerifikasiPageProps> = ({ initialId = '' }
               <dl className="mt-4 grid grid-cols-1 gap-3 border-t border-emerald-200/80 pt-4 text-sm sm:grid-cols-2">
                 <div>
                   <dt className="text-xs font-medium text-slate-600">ID Dokumen</dt>
-                  <dd className="mt-0.5 font-mono font-semibold text-slate-900">{state.doc.id}</dd>
+                  <dd className="mt-0.5 font-mono font-semibold text-slate-900 tabular-nums">{state.doc.id}</dd>
                 </div>
                 <div>
                   <dt className="text-xs font-medium text-slate-600">Status</dt>
@@ -192,7 +195,7 @@ export const VerifikasiPage: React.FC<VerifikasiPageProps> = ({ initialId = '' }
           {state.kind === 'invalid_format' && (
             <div
               role="alert"
-              className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
+              className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
             >
               <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" aria-hidden="true" />
               <div>
@@ -205,7 +208,7 @@ export const VerifikasiPage: React.FC<VerifikasiPageProps> = ({ initialId = '' }
           {state.kind === 'not_found' && (
             <div
               role="alert"
-              className="flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900"
+              className="flex items-start gap-3 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900"
             >
               <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-700" aria-hidden="true" />
               <div>
@@ -218,7 +221,7 @@ export const VerifikasiPage: React.FC<VerifikasiPageProps> = ({ initialId = '' }
           {state.kind === 'server_error' && (
             <div
               role="alert"
-              className="flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900"
+              className="flex items-start gap-3 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900"
             >
               <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-700" aria-hidden="true" />
               <div>
@@ -230,14 +233,15 @@ export const VerifikasiPage: React.FC<VerifikasiPageProps> = ({ initialId = '' }
         </div>
 
         {/* Catatan Hukum / Disclaimer */}
-        <div className="mt-6 flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-600">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
+        <div className="mt-6 flex items-start gap-2.5 border-t border-stone-200 pt-4 text-xs text-stone-600">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-stone-400" aria-hidden="true" />
           <p>
             <strong>Catatan:</strong> Verifikasi QR Code ini hanya menyatakan bahwa nomor dan
             ringkasan dokumen tersebut tercatat dalam Sistem Administrasi Digital BADKO LPQ
             Kecamatan Petarukan, dan <strong>bukan tanda tangan digital tersertifikasi</strong>{' '}
             (PSrE/BSrE).
           </p>
+        </div>
         </div>
       </section>
     </div>

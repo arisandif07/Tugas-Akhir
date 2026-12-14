@@ -14,7 +14,24 @@ const PORT = Number(process.env.PORT) || 3000;
 async function startServer() {
   const app = express();
   app.set('trust proxy', 1);
-  app.use(express.json({ limit: '8mb' }));
+  app.use(express.json({ limit: '10mb' }));
+  app.use(
+    (
+      err: { status?: number; type?: string },
+      _req: express.Request,
+      res: express.Response,
+      next: express.NextFunction
+    ) => {
+      if (err?.type === 'entity.too.large' || err?.status === 413) {
+        res.status(413).json({
+          ok: false,
+          error: 'Ukuran berkas terlalu besar untuk diproses (maksimal 5 MB).',
+        });
+        return;
+      }
+      next(err);
+    }
+  );
 
   app.all('/api/auth', (req, res) => {
     void authHandler(req as unknown as ApiRequest, res as unknown as ApiResponse);

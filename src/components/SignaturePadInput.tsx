@@ -216,7 +216,7 @@ export const SignaturePadInput: React.FC<SignaturePadInputProps> = ({
       )}
 
       {value && (
-        <div className="flex items-center gap-4 rounded-lg border border-slate-200 bg-white px-3 py-2">
+        <div className="flex flex-col items-start gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 sm:flex-row sm:items-center sm:gap-4">
           <img
             src={value}
             alt="Pratinjau tanda tangan digital"

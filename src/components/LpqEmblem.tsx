@@ -53,11 +53,15 @@ export const LpqEmblem: React.FC<LpqEmblemProps> = ({ className = 'h-10 w-10' })
 };
 
 export const BrandWordmark: React.FC = () => (
-  <div className="flex items-center gap-2 select-none">
-    <div className="flex items-baseline tracking-tight">
-      <span className="text-xl font-extrabold text-[#0284c7]">LPQ</span>
-      <span className="ml-1 text-xl font-extrabold text-[#16a34a]">SIS</span>
+  <div className="flex items-center gap-2.5 select-none">
+    <LpqEmblem className="h-7 w-7 shrink-0" />
+    <div className="leading-none">
+      <span className="block text-sm font-bold tracking-tight text-slate-900">
+        BADKO LPQ
+      </span>
+      <span className="mt-0.5 block text-[11px] font-medium text-slate-500">
+        Kec. Petarukan
+      </span>
     </div>
-    <span className="text-[11px] font-medium text-slate-400">Petarukan</span>
   </div>
 );

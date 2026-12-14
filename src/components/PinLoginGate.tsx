@@ -67,16 +67,24 @@ export const PinLoginGate: React.FC<PinLoginGateProps> = ({
   return (
     <section
       aria-labelledby="pin-gate-title"
-      className="mx-auto max-w-md rounded-xl border border-slate-200 bg-white p-6 sm:p-8"
+      className="mx-auto max-w-md overflow-hidden rounded-lg border border-stone-200 bg-white"
     >
-      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-teal-50 text-teal-800">
-        <Lock className="h-6 w-6" aria-hidden="true" />
+      <div className="border-b-2 border-[#b58425] bg-[#0f442c] px-6 py-4 text-white">
+        <div className="flex items-center gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-white/10 text-amber-200">
+            <Lock className="h-4 w-4" aria-hidden="true" />
+          </div>
+          <div>
+            <h1 id="pin-gate-title" className="text-base font-bold text-white">
+              {title}
+            </h1>
+            <p className="text-[11px] text-amber-200">Akses terbatas dengan PIN otorisasi</p>
+          </div>
+        </div>
       </div>
 
-      <h1 id="pin-gate-title" className="mt-4 text-xl font-bold text-slate-900">
-        {title}
-      </h1>
-      <p className="mt-1 text-sm text-slate-600">{description}</p>
+      <div className="p-6 sm:p-7">
+      <p className="text-sm text-stone-600">{description}</p>
 
       {error && (
         <div
@@ -106,23 +114,24 @@ export const PinLoginGate: React.FC<PinLoginGateProps> = ({
             value={pin}
             onChange={(e) => setPin(e.target.value)}
             placeholder="PIN keamanan"
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 font-mono text-sm tracking-widest text-slate-900 focus:border-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-700/20"
+            className="mt-1 w-full rounded-lg border border-stone-300 bg-white px-3 py-2.5 font-mono text-sm tracking-widest text-stone-900 focus:border-[#0f442c] focus:outline-none focus:ring-2 focus:ring-[#0f442c]/20"
           />
         </div>
 
         <button
           type="submit"
           disabled={loading}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-60 whitespace-nowrap shrink-0"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#0f442c] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#0a311f] disabled:opacity-60 whitespace-nowrap shrink-0"
         >
           <KeyRound className="h-4 w-4" aria-hidden="true" />
           {loading ? 'Memeriksa PIN...' : 'Masuk'}
         </button>
       </form>
 
-      <p className="mt-4 text-xs text-slate-500">
+      <p className="mt-4 border-t border-stone-200 pt-3 text-xs text-stone-500">
         Sesi berlaku selama 4 jam dan disimpan hanya pada tab peramban saat ini.
       </p>
+      </div>
     </section>
   );
 };

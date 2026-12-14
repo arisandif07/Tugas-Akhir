@@ -106,3 +106,65 @@ export async function compressLogoImage(file: File, maxSide: number = 280): Prom
     URL.revokeObjectURL(imageUrl);
   }
 }
+
+export type SupportedOcrMimeType = 'image/jpeg' | 'image/png' | 'image/webp' | 'application/pdf';
+
+export interface PreparedOcrDocument {
+  base64: string;
+  mimeType: SupportedOcrMimeType;
+  isPdf: boolean;
+  fileName: string;
+  sizeBytes: number;
+  previewUrl: string;
+}
+
+export const MAX_PDF_OCR_BYTES = 4.5 * 1024 * 1024;
+
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+    reader.onerror = () => reject(new Error('Gagal membaca berkas PDF.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+export function isPdfFile(file: File): boolean {
+  return (
+    file.type === 'application/pdf' ||
+    file.name.trim().toLowerCase().endsWith('.pdf')
+  );
+}
+
+export async function prepareOcrDocument(file: File): Promise<PreparedOcrDocument> {
+  if (isPdfFile(file)) {
+    if (file.size > MAX_PDF_OCR_BYTES) {
+      throw new Error('Ukuran file PDF maksimal 4,5 MB untuk pemindaian OCR.');
+    }
+    const dataUrl = await readFileAsDataUrl(file);
+    const commaIdx = dataUrl.indexOf(',');
+    const base64 = commaIdx >= 0 ? dataUrl.slice(commaIdx + 1) : dataUrl;
+    if (!base64) {
+      throw new Error('Isi berkas PDF kosong atau tidak dapat dibaca.');
+    }
+    return {
+      base64,
+      mimeType: 'application/pdf',
+      isPdf: true,
+      fileName: file.name,
+      sizeBytes: file.size,
+      previewUrl: '',
+    };
+  }
+
+  const compressed = await compressImageToJpeg(file, 1024, 0.7);
+  return {
+    base64: compressed.base64,
+    mimeType: compressed.mimeType,
+    isPdf: false,
+    fileName: file.name,
+    sizeBytes: compressed.sizeBytes,
+    previewUrl: compressed.dataUrl,
+  };
+}
+
